@@ -4,6 +4,17 @@ Plugins are how Voiceform stays small while doing everything — the WordPress m
 A plugin registers handlers on **actions** (react to events) and **filters**
 (transform data), the same mechanism core itself uses.
 
+## Scaffolding
+
+The quickest start:
+
+```bash
+npm run create:plugin -- my-plugin destination   # or: theme, llm, template, action
+```
+
+This generates `plugins/my-plugin/` (manifest + a working `register()`) that you
+can activate immediately from Admin → System → Plugins and then edit.
+
 ## Anatomy
 
 **Single file** — drop `plugins/my-plugin.mjs` into the plugins directory:

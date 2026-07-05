@@ -162,7 +162,9 @@ The hooks exist; now make installing things a click instead of an `scp`.
       "Install plugin?" and pulls it in
 - [x] Developer experience: docs/PLUGINS.md with full hook reference, example
       manifest plugin (starter-theme-pack), destination plugin recipe
-- [ ] `npm create voiceform-plugin` scaffolder package
+- [x] Repo-local scaffolder: `npm run create:plugin -- <name> <kind>` generates a
+      working manifest plugin (destination/theme/llm/template/action)
+- [ ] Publish it as a standalone `npm create voiceform-plugin` package
 - [ ] Semver-checked plugin/core compatibility
 
 ## M6 — Platform hardening (before "install it for your client")
@@ -208,8 +210,9 @@ in their milestone section as they land.
 
 Consciously parked until there's demand (revisit when the trigger fires):
 
-- Ecosystem pair — `npm create voiceform-plugin` scaffolder → npm-package install →
-  community directory. *Trigger: third-party plugin authors appear.*
+- Ecosystem pair — npm-package plugin install → community directory (the local
+  scaffolder shipped; publishing it to npm comes with these).
+  *Trigger: third-party plugin authors appear.*
 - i18n (admin + widget strings, RTL). *Trigger: non-English-speaking users/contributors.*
 - Postgres/MySQL adapter. *Trigger: multi-node deployment or managed-DB requirement.*
 - Native Google Sheets OAuth destination (Apps-Script recipe covers it meanwhile).

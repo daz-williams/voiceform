@@ -128,31 +128,48 @@ experience with no code:
 ## Extend it like WordPress
 
 Voiceform is built around **actions and filters** — if you've written a WordPress
-plugin, you already know how this works. Drop a file into `plugins/` and restart:
+plugin, you already know how this works. The fastest start is the scaffolder:
+
+```bash
+npm run create:plugin -- my-plugin destination
+```
+
+That generates `plugins/my-plugin/` with a manifest and a `register()` that
+**already works** — a live destination card in the admin — so you edit a working
+plugin instead of staring at a blank file. Kinds: `destination`, `theme`, `llm`,
+`template`, or plain `action`. (A standalone `npm create voiceform-plugin`
+package wrapping the same generator is on the roadmap.)
+
+Or write one by hand — a plugin is just a `register()` export:
 
 ```js
 // plugins/slack-notify.mjs
 export default {
   name: 'slack-notify',
-  register({ hooks }) {
+  register({ hooks, settings, log }) {
     hooks.addAction('submission.created', async (submission, form) => {
-      await fetch(process.env.SLACK_WEBHOOK_URL, {
+      await fetch(settings.webhookUrl, {
         method: 'POST',
         body: JSON.stringify({ text: `New "${form.name}" submission!` }),
       });
     });
-
-    // Filters transform data in flight:
-    hooks.addFilter('submission.beforeSave', (values) => values);
   },
 };
 ```
 
-Hook points today: `server.started`, `submission.beforeSave` (filter),
-`submission.created`, `email.send`, `ai.provider` (filter — swap in any LLM),
-`converse.result` (filter), `speech.providers` and `llm.providers` (filters — add
-STT/TTS/model vendors to the marketplaces). A working example ships in
-[`plugins/example-logger.mjs`](plugins/example-logger.mjs).
+Manage everything from **Admin → System → Plugins**: activate and deactivate
+instantly (hook registrations are owner-tagged, so no restart), edit settings
+declared in a plugin's `voiceform.plugin.json` manifest (saving hot-reloads the
+plugin), or install a plugin straight from a URL.
+
+Almost every marketplace in the admin is a filter away: `destinations.providers`,
+`llm.providers`, `speech.providers`, `themes.registry`, `forms.templates`, and
+`fields.types` add cards to Destinations, AI models, speech vendors, starter
+themes, form templates, and field types. Event/data hooks: `server.started`,
+`submission.beforeSave`, `submission.created`, `email.send`, `ai.provider`, and
+`converse.result`. The full reference with examples is in
+[`docs/PLUGINS.md`](docs/PLUGINS.md); working examples ship in
+[`plugins/`](plugins/).
 
 ## Architecture
 

@@ -6,3 +6,7 @@ data/*.sqlite
 data/*.sqlite-*
 .DS_Store
 models/
+
+# Personal/deployment-specific compose overlays (e.g. reverse proxy, tunnels).
+docker-compose.deploy.yml
+docker-compose.*.local.yml

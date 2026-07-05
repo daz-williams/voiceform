@@ -1,0 +1,19 @@
+# Rebuilt inside the image — never copy host artifacts in.
+node_modules
+**/node_modules
+dist
+**/dist
+
+# VCS, local data, and tooling that the image doesn't need.
+.git
+.gitignore
+data
+models
+*.log
+.DS_Store
+.env
+
+# Docker/compose files themselves.
+Dockerfile
+.dockerignore
+docker-compose*.yml

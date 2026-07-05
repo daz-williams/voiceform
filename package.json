@@ -11,12 +11,17 @@
   ],
   "scripts": {
     "build": "npm run build -w @voiceform/core && npm run build -w @voiceform/widget && npm run build -w @voiceform/admin && npm run build -w @voiceform/server",
-    "start": "node apps/server/dist/index.js",
-    "dev": "npm run build -w @voiceform/core && npm run dev -w @voiceform/server",
+    "start": "NODE_ENV=production node apps/server/dist/index.js",
+    "dev": "npm run build -w @voiceform/core && concurrently -n widget,server \"npm run dev -w @voiceform/widget\" \"npm run dev -w @voiceform/server\"",
     "setup": "npm install && npm run build",
-    "clean": "rm -rf packages/*/dist apps/*/dist"
+    "clean": "rm -rf packages/*/dist apps/*/dist",
+    "docker:dev": "docker compose up",
+    "docker:prod": "docker compose -f docker-compose.prod.yml up -d --build"
   },
   "engines": {
     "node": ">=22.5.0"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3"
   }
 }

@@ -34,8 +34,22 @@ app.use('/api', createApi(store));
 const adminDist = path.join(repoRoot, 'apps/admin/dist');
 const widgetDist = path.join(repoRoot, 'packages/widget/dist');
 
+// In dev, tell the browser not to cache at all so an edited widget bundle
+// always shows up on refresh; in prod, cache for 5m since express.static's
+// ETag still catches real changes.
+const isProd = app.get('env') === 'production';
 if (existsSync(widgetDist)) {
-  app.use('/widget', express.static(widgetDist, { maxAge: '5m' }));
+  app.use(
+    '/widget',
+    express.static(widgetDist, {
+      maxAge: isProd ? '5m' : 0,
+      etag: isProd,
+      lastModified: isProd,
+      setHeaders: (res) => {
+        if (!isProd) res.setHeader('Cache-Control', 'no-store');
+      },
+    }),
+  );
 }
 
 if (existsSync(adminDist)) {

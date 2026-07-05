@@ -1,0 +1,27 @@
+# Production deployment — builds the self-contained image (see Dockerfile) and
+# serves the prebuilt server, admin, and widget. Form data persists in a volume.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# This file is standalone: use it with -f, it does NOT layer on top of the dev
+# docker-compose.yml. Keep deployment-specific concerns (reverse proxy, TLS,
+# tunnels, external networks) in your own overlay file passed with a second -f.
+services:
+  app:
+    build: .
+    image: voiceform
+    container_name: voiceform-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    ports:
+      - "4000:4000"
+    volumes:
+      # SQLite database + uploads live here (server DATA_DIR defaults to /app/data).
+      - data:/app/data
+    # Reach a host-run LLM/STT server via http://host.docker.internal:<port>.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  data:

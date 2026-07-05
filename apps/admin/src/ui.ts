@@ -16,7 +16,15 @@ export const appShell = 'flex h-full bg-app';
 // the translate class). `bg-app` gives the drawer a solid backing on mobile —
 // on desktop it just matches the canvas it already sits on.
 export const sidebar =
-  'fixed inset-y-0 left-0 z-40 flex w-[232px] shrink-0 flex-col bg-app px-3 py-[18px] text-side-text transition-transform duration-200 ease-out md:static md:z-auto md:translate-x-0';
+  'fixed inset-y-0 left-0 z-40 flex w-[232px] shrink-0 flex-col bg-app px-3 py-[18px] text-side-text transition-transform duration-200 ease-out';
+// Applied unless the user collapsed the menu — without it, the sidebar keeps
+// its off-canvas mobile positioning on desktop too, i.e. stays hidden.
+export const sidebarDesktop = 'md:static md:z-auto md:translate-x-0';
+export const collapseBtn =
+  'ml-auto hidden cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-lg leading-none text-side-muted transition-colors hover:bg-white/[0.06] hover:text-side-text md:flex';
+// Half-pill on the left screen edge that brings the menu back.
+export const expandTab =
+  'fixed left-0 top-1/2 z-30 hidden -translate-y-1/2 cursor-pointer items-center rounded-r-lg bg-app px-1.5 py-3.5 text-sm text-side-text shadow-lg transition-colors hover:text-white md:flex';
 export const backdrop = 'fixed inset-0 z-30 bg-black/50 md:hidden';
 export const mainCol = 'flex min-w-0 flex-1 flex-col';
 export const mobileBar =
@@ -33,7 +41,10 @@ export const themeToggle =
 export const sidebarFooter =
   'mt-2 border-t border-white/[0.07] px-3 pb-0.5 pt-3 text-xs text-side-muted';
 export const sidebarFooterLink = 'text-side-muted underline';
-export const content = 'flex min-w-0 flex-1 p-2.5 md:pl-0';
+// Left padding is dropped only while the sidebar is visible (it provides the
+// gap); with the menu collapsed the card needs its own breathing room.
+export const content = 'flex min-w-0 flex-1 p-2.5';
+export const contentBesideSidebar = 'md:pl-0';
 export const contentCard =
   'min-w-0 flex-1 overflow-y-auto rounded-card border border-line bg-surface shadow-[var(--shadow-card)]';
 

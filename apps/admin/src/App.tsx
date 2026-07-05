@@ -48,7 +48,15 @@ export function App() {
   const [view, setView] = useState<View>({ name: 'forms' });
   const [theme, toggleTheme] = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Desktop-only: collapse the sidebar so the content panel goes fullscreen.
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('vf-sidebar-collapsed') === '1',
+  );
   const me = useAuth();
+
+  useEffect(() => {
+    localStorage.setItem('vf-sidebar-collapsed', collapsed ? '1' : '0');
+  }, [collapsed]);
 
   // Navigating always closes the mobile drawer; on desktop it's a no-op.
   function go(next: View) {
@@ -58,12 +66,29 @@ export function App() {
 
   return (
     <div className={ui.appShell}>
-      <aside className={ui.cx(ui.sidebar, menuOpen ? 'translate-x-0' : '-translate-x-full')}>
+      <aside
+        className={ui.cx(
+          ui.sidebar,
+          menuOpen ? 'translate-x-0' : '-translate-x-full',
+          !collapsed && ui.sidebarDesktop,
+        )}
+      >
         <div className={ui.brand} onClick={() => go({ name: 'forms' })}>
           <img src={logo} alt="Voiceform Logo" className="size-8" />
           <span className="flex text-lg tracking-wide">
             <span className="font-bold">VOICE</span><span className="font-normal">FORM</span>
           </span>
+          <button
+            className={ui.collapseBtn}
+            title="Hide menu"
+            aria-label="Hide menu"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCollapsed(true);
+            }}
+          >
+            «
+          </button>
         </div>
         <nav className={ui.sidebarNav}>
           <button
@@ -147,6 +172,17 @@ export function App() {
 
       {menuOpen && <div className={ui.backdrop} onClick={() => setMenuOpen(false)} />}
 
+      {collapsed && (
+        <button
+          className={ui.expandTab}
+          title="Show menu"
+          aria-label="Show menu"
+          onClick={() => setCollapsed(false)}
+        >
+          »
+        </button>
+      )}
+
       <main className={ui.mainCol}>
         <header className={ui.mobileBar}>
           <button className={ui.hamburger} aria-label="Open menu" onClick={() => setMenuOpen(true)}>☰</button>
@@ -156,7 +192,7 @@ export function App() {
           </span>
         </header>
 
-        <div className={ui.content}>
+        <div className={ui.cx(ui.content, !collapsed && ui.contentBesideSidebar)}>
           <div className={ui.contentCard}>
             {view.name === 'forms' && <FormsList onNavigate={go} />}
             {view.name === 'editor' && (

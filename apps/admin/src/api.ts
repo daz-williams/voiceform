@@ -42,6 +42,21 @@ export type DeliveryRecord = {
 
 export type DestinationTestResult = { ok: boolean; latencyMs?: number; error?: string };
 
+export type AuthStatus = { needsSetup: boolean; authenticated: boolean; email?: string };
+
+export type AnalyticsData = {
+  forms: Array<{
+    id: string;
+    name: string;
+    archived: boolean;
+    starts: number;
+    submissions: number;
+    allTimeSubmissions: number;
+    completionRate: number | null;
+  }>;
+  daily: Array<{ day: string; formId: string; kind: string; n: number }>;
+};
+
 export type PluginCard = {
   name: string;
   version: string;
@@ -127,6 +142,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ provider, config }),
     }),
+  authStatus: () => request<AuthStatus>('/auth/status'),
+  authSetup: (email: string, password: string) =>
+    request<{ ok: boolean }>('/auth/setup', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  authLogin: (email: string, password: string) =>
+    request<{ ok: boolean }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  authLogout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+  getAnalytics: () => request<AnalyticsData>('/analytics'),
   listPlugins: () => request<PluginCard[]>('/plugins'),
   updatePlugin: (name: string, enabled: boolean, settings: Record<string, string>) =>
     request<PluginCard>(`/plugins/${encodeURIComponent(name)}`, {

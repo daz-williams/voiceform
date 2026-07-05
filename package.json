@@ -16,7 +16,8 @@
     "setup": "npm install && npm run build",
     "clean": "rm -rf packages/*/dist apps/*/dist",
     "docker:dev": "docker compose up",
-    "docker:prod": "docker compose -f docker-compose.prod.yml up -d --build"
+    "docker:prod": "docker compose -f docker-compose.prod.yml up -d --build",
+    "test": "npm run build -w @voiceform/core && node --test packages/core/test/*.test.mjs"
   },
   "engines": {
     "node": ">=22.5.0"

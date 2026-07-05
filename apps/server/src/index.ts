@@ -8,6 +8,8 @@ import { createApi } from './api.js';
 import { seedDefaultTheme, seedDemoForm } from './seed.js';
 import { PluginManager } from './plugins.js';
 import { createPluginsApi } from './pluginRoutes.js';
+import { createAuthApi, createAuthMiddleware } from './auth.js';
+import { rateLimit } from './guard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -32,8 +34,20 @@ app.use('/api', (req, res, next) => {
 
 const pluginManager = new PluginManager(path.join(repoRoot, 'plugins'), store);
 
-app.use('/api', createPluginsApi(pluginManager));
-app.use('/api', createApi(store));
+// The whole API, assembled once and mounted at /api plus the versioned alias.
+const api = express.Router();
+api.post('/auth/login', rateLimit({ windowMs: 15 * 60_000, max: 10, scope: 'login' }));
+api.use(createAuthApi(store));
+api.use(createAuthMiddleware(store));
+api.post('/forms/:id/converse', rateLimit({ windowMs: 60_000, max: 30, scope: 'converse' }));
+api.post('/forms/:id/submissions', rateLimit({ windowMs: 60_000, max: 10, scope: 'submit' }));
+api.post('/stt', rateLimit({ windowMs: 60_000, max: 60, scope: 'stt' }));
+api.post('/tts', rateLimit({ windowMs: 60_000, max: 60, scope: 'tts' }));
+api.use(createPluginsApi(pluginManager));
+api.use(createApi(store));
+
+app.use('/api/v1', api); // stable, versioned surface
+app.use('/api', api);
 
 // Built admin SPA and embeddable widget bundle.
 const adminDist = path.join(repoRoot, 'apps/admin/dist');

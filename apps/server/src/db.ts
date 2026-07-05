@@ -49,6 +49,13 @@ export class Store {
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        form_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_events_form ON events(form_id);
       CREATE TABLE IF NOT EXISTS deliveries (
         id TEXT PRIMARY KEY,
         form_id TEXT NOT NULL,
@@ -176,6 +183,32 @@ export class Store {
   /** Forms currently linked to a theme — guards deletion in the API. */
   formsUsingTheme(themeId: string): VoiceForm[] {
     return this.listForms().filter((f) => f.themeId === themeId);
+  }
+
+  // ---- Analytics events ----
+
+  recordEvent(formId: string, kind: 'start' | 'submit'): void {
+    this.db
+      .prepare('INSERT INTO events (form_id, kind, created_at) VALUES (?, ?, ?)')
+      .run(formId, kind, new Date().toISOString());
+  }
+
+  /** Aggregate counts per form per kind, plus daily counts for the last N days. */
+  eventStats(days = 14): {
+    totals: Array<{ formId: string; kind: string; n: number }>;
+    daily: Array<{ day: string; formId: string; kind: string; n: number }>;
+  } {
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    const totals = this.db
+      .prepare('SELECT form_id AS formId, kind, COUNT(*) AS n FROM events GROUP BY form_id, kind')
+      .all() as Array<{ formId: string; kind: string; n: number }>;
+    const daily = this.db
+      .prepare(
+        `SELECT substr(created_at, 1, 10) AS day, form_id AS formId, kind, COUNT(*) AS n
+         FROM events WHERE created_at >= ? GROUP BY day, form_id, kind ORDER BY day`
+      )
+      .all(since) as Array<{ day: string; formId: string; kind: string; n: number }>;
+    return { totals, daily };
   }
 
   // ---- Destinations ----

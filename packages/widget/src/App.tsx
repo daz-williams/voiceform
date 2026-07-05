@@ -69,6 +69,7 @@ export function App({ formId, apiBase, fullPage, initialValues }: AppProps) {
   const modeRef = useRef<'voice' | 'chat'>('voice');
   const listenRef = useRef<ListenHandle | null>(null);
   const submittedRef = useRef(false);
+  const honeypotRef = useRef(''); // filled only by bots; humans never see it
   const support = useRef(speechSupport());
   const speechCfgRef = useRef<PublicSpeechConfig>({ stt: 'browser', tts: 'browser' });
 
@@ -225,7 +226,11 @@ export function App({ formId, apiBase, fullPage, initialValues }: AppProps) {
       await fetch(`${apiBase}/api/forms/${encodeURIComponent(f.id)}/submissions`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ values: valuesRef.current, transcript: messagesRef.current }),
+        body: JSON.stringify({
+          values: valuesRef.current,
+          transcript: messagesRef.current,
+          _hp: honeypotRef.current,
+        }),
       });
     } catch {
       submittedRef.current = false;
@@ -364,6 +369,7 @@ export function App({ formId, apiBase, fullPage, initialValues }: AppProps) {
       done={status === 'done'}
       onEdit={handleFieldEdit}
       onSubmit={handleManualSubmit}
+      onHoneypot={(v) => (honeypotRef.current = v)}
     />
   );
 

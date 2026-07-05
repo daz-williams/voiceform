@@ -8,6 +8,9 @@ import { LlmSettings } from './views/LlmSettings.js';
 import { Themes } from './views/Themes.js';
 import { Customizer } from './views/Customizer.js';
 import { Plugins } from './views/Plugins.js';
+import { Analytics } from './views/Analytics.js';
+import { AuthGate } from './views/AuthGate.js';
+import { api } from './api.js';
 import logo from './assets/images/logo-3.svg';
 import * as ui from './ui.js';
 
@@ -21,6 +24,7 @@ export type View =
   | { name: 'stt' }
   | { name: 'tts' }
   | { name: 'plugins' }
+  | { name: 'analytics' }
   | { name: 'settings' };
 
 type Theme = 'light' | 'dark';
@@ -64,6 +68,12 @@ export function App() {
             onClick={() => go({ name: 'forms' })}
           >
             ▤ Forms
+          </button>
+          <button
+            className={ui.navBtn(view.name === 'analytics')}
+            onClick={() => go({ name: 'analytics' })}
+          >
+            ∿ Analytics
           </button>
           <div className={ui.navSection}>Design</div>
           <button
@@ -110,6 +120,12 @@ export function App() {
           {theme === 'dark' ? '☀' : '☾'}
           {theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
+        <button
+          className={ui.themeToggle}
+          onClick={() => api.authLogout().then(() => window.location.reload())}
+        >
+          ⎋ Sign out
+        </button>
         <footer className={ui.sidebarFooter}>
           v0.1.0 · <a className={ui.sidebarFooterLink} href="https://github.com" target="_blank" rel="noreferrer">open source</a>
         </footer>
@@ -143,6 +159,7 @@ export function App() {
             {view.name === 'stt' && <SpeechMarketplace kind="stt" />}
             {view.name === 'tts' && <SpeechMarketplace kind="tts" />}
             {view.name === 'plugins' && <Plugins />}
+            {view.name === 'analytics' && <Analytics />}
             {view.name === 'settings' && <Settings />}
           </div>
         </div>

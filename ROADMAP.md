@@ -169,22 +169,27 @@ The hooks exist; now make installing things a click instead of an `scp`.
 
 Everything WordPress needed to be trusted with production sites.
 
-- [ ] **Admin authentication** — first-run setup creates an owner account; sessions;
+- [x] **Admin authentication** — first-run setup creates an owner account; sessions;
       this unblocks putting `/admin` on the public internet *(highest priority in
       this milestone — currently recommended mitigation is Cloudflare Access)*
 - [ ] Roles: owner / editor / viewer
-- [ ] Spam & abuse protection: rate limiting, honeypot, optional Turnstile/hCaptcha
-- [ ] Analytics dashboard: starts, completion rate, drop-off field, voice-vs-chat
-      ratio, average duration
+- [x] Spam & abuse protection: per-IP rate limiting on all public endpoints,
+      submission honeypot
+- [ ] Optional Turnstile / hCaptcha card
+- [x] Analytics dashboard: starts, submissions, completion rate, 14-day chart
+- [ ] Deeper analytics: drop-off field, voice-vs-chat ratio, average duration
 - [ ] i18n: translated admin + widget strings, per-form conversation language,
       RTL layouts
 - [ ] Accessibility audit: keyboard-only completion, screen-reader announcements,
       reduced-motion orb, captions (ties into M2 caption mode)
-- [ ] Versioned REST API (`/api/v1`) + OpenAPI spec
+- [x] Versioned REST API alias (`/api/v1`)
+- [ ] OpenAPI spec
 - [ ] `npx create-voiceform` installer and `@voiceform/server` as an embeddable npm
       package for existing Node apps
 - [ ] One-click deploy buttons: Docker (✅ compose shipped), Railway, Fly.io, Render
 - [ ] Postgres/MySQL storage adapters behind the existing `Store` interface
+- [x] Unit test suite (node:test) for fields/conditions/validation, scripted
+      conversation flows, and the hook registry — wired into CI
 - [ ] E2E test suite (Playwright) covering voice mock, chat, builder, customizer
 
 ---

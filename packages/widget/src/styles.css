@@ -379,6 +379,18 @@
 /* Bubble-mode launcher/panel duplicates exist only for small screens. */
 .vf-mobile-only { display: none; }
 
+/* Honeypot input — off-canvas, not display:none (some bots skip those). */
+.vf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+/* Respect reduced-motion preferences: still functional, just still. */
+@media (prefers-reduced-motion: reduce) {
+  .vf-orb, .vf-ring, .vf-wave span, .vf-float-launcher,
+  .vf-orb-style-ring::after, .vf-progress span, .vf-typing {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ---- Mobile ---- */
 /* "stack": assistant on top, form below (the default). Layouts that are
    already vertical or overlay-based keep their own behaviour. */

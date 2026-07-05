@@ -86,6 +86,10 @@ See [`examples/embed.html`](examples/embed.html) for a working host page.
 
 ## The admin controls everything
 
+On first visit, the admin asks you to create the owner account — that single step
+locks down the admin and API while your published forms stay public. Sign in from
+any browser afterwards.
+
 Like the WordPress dashboard, the admin at `/admin` controls every part of the visitor
 experience with no code:
 

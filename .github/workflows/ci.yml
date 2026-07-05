@@ -16,6 +16,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Unit tests
+        run: node --test packages/core/test/*.test.mjs
       - name: Smoke test server
         run: |
           node apps/server/dist/index.js &

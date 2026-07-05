@@ -150,6 +150,7 @@ export function createApi(store: Store): Router {
     if (form.archived) return res.status(410).json({ error: 'This form is no longer accepting responses.' });
     const messages: ChatMessage[] = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const values: Record<string, unknown> = req.body?.values ?? {};
+    if (messages.length === 0) store.recordEvent(form.id, 'start'); // conversation began
     try {
       res.json(await converse(store, form, messages, values));
     } catch (err) {
@@ -165,6 +166,11 @@ export function createApi(store: Store): Router {
     if (!form) return res.status(404).json({ error: 'Form not found' });
     if (form.archived) return res.status(410).json({ error: 'This form is no longer accepting responses.' });
 
+    // Honeypot: the widget sends _hp from an invisible input humans never see.
+    if (typeof req.body?._hp === 'string' && req.body._hp.trim() !== '') {
+      return res.status(201).json({ id: 'ok', formId: form.id, values: {}, transcript: [], createdAt: new Date().toISOString() });
+    }
+
     let values: Record<string, unknown> = req.body?.values ?? {};
     const transcript: ChatMessage[] = Array.isArray(req.body?.transcript)
       ? req.body.transcript
@@ -172,6 +178,7 @@ export function createApi(store: Store): Router {
 
     values = await hooks.applyFilters('submission.beforeSave', values, form);
     const submission = store.createSubmission(form.id, values, transcript);
+    store.recordEvent(form.id, 'submit');
     await hooks.doAction('submission.created', submission, form);
     // Fan out to destinations in the background — retries mustn't block the visitor.
     void deliverSubmission(store, form, submission).catch((err) =>
@@ -182,6 +189,26 @@ export function createApi(store: Store): Router {
 
   api.get('/forms/:id/submissions', (req, res) => {
     res.json(store.listSubmissions(req.params.id));
+  });
+
+  // ---- Analytics ----
+
+  api.get('/analytics', (_req, res) => {
+    const { totals, daily } = store.eventStats(14);
+    const forms = store.listForms().map((f) => {
+      const starts = totals.find((t) => t.formId === f.id && t.kind === 'start')?.n ?? 0;
+      const submits = totals.find((t) => t.formId === f.id && t.kind === 'submit')?.n ?? 0;
+      return {
+        id: f.id,
+        name: f.name,
+        archived: Boolean(f.archived),
+        starts,
+        submissions: submits,
+        allTimeSubmissions: store.countSubmissions(f.id),
+        completionRate: starts > 0 ? Math.min(1, submits / starts) : null,
+      };
+    });
+    res.json({ forms, daily });
   });
 
   // ---- Settings ----

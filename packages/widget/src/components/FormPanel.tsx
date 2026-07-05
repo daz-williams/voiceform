@@ -17,6 +17,7 @@ interface Props {
   done: boolean;
   onEdit: (fieldId: string, value: unknown) => void;
   onSubmit: () => void;
+  onHoneypot?: (value: string) => void;
 }
 
 /**
@@ -25,7 +26,7 @@ interface Props {
  * editable — the visitor is always in control of the final values.
  * Conditional fields appear/disappear as answers change.
  */
-export function FormPanel({ form, tokens, values, recentFields, done, onEdit, onSubmit }: Props) {
+export function FormPanel({ form, tokens, values, recentFields, done, onEdit, onSubmit, onHoneypot }: Props) {
   const requiredFilled = isFormComplete(form, values);
   const [answered, total] = formProgress(form, values);
 
@@ -72,6 +73,17 @@ export function FormPanel({ form, tokens, values, recentFields, done, onEdit, on
           );
         })}
       </div>
+
+      {/* Spam honeypot: visually hidden, ignored by humans and screen readers. */}
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="vf-hp"
+        onChange={(e) => onHoneypot?.(e.target.value)}
+      />
 
       <footer className="vf-form-footer">
         {done ? (

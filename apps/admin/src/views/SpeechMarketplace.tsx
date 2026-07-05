@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type SpeechProviderCard } from '../api.js';
+import * as ui from '../ui.js';
 
 const COPY = {
   stt: {
@@ -52,41 +53,41 @@ export function SpeechMarketplace({ kind }: { kind: 'stt' | 'tts' }) {
     }
   }
 
-  if (!providers) return <div className="page"><p className="muted">Loading…</p></div>;
+  if (!providers) return <div className={ui.page}><p className={ui.muted}>Loading…</p></div>;
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <h1>{COPY[kind].title}</h1>
+    <div className={ui.page}>
+      <header className={ui.pageHeader}>
+        <h1 className={ui.pageTitle}>{COPY[kind].title}</h1>
       </header>
-      <p className="muted marketplace-blurb">{COPY[kind].blurb}</p>
+      <p className={ui.marketplaceBlurb}>{COPY[kind].blurb}</p>
 
-      <div className="marketplace">
+      <div className={ui.marketplace}>
         {providers.map((p) => (
-          <div key={p.id} className={`card provider-card ${p.active ? 'provider-active' : ''}`}>
-            <div className="provider-head">
+          <div key={p.id} className={ui.cx(ui.providerCard, p.active && ui.providerActive)}>
+            <div className={ui.providerHead}>
               <div>
-                <h3>{p.name}</h3>
-                <span className="vendor">{p.vendor}</span>
+                <h3 className={ui.cardTitle}>{p.name}</h3>
+                <span className={ui.vendor}>{p.vendor}</span>
               </div>
-              {p.active && <span className="active-pill">✓ Active</span>}
+              {p.active && <span className={ui.activePill}>✓ Active</span>}
             </div>
 
-            <div className="badges">
+            <div className={ui.badges}>
               {p.badges.map((b) => (
-                <span key={b} className={`badge badge-${b.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{b}</span>
+                <span key={b} className={ui.badgeClass(b)}>{b}</span>
               ))}
             </div>
 
-            <p className="muted provider-desc">{p.description}</p>
+            <p className={ui.providerDesc}>{p.description}</p>
 
             {p.configFields.length > 0 && (
-              <div className="provider-config">
+              <div className={ui.providerConfig}>
                 {p.configFields.map((f) => (
-                  <div key={f.key} className="setting-row">
-                    <label>{f.label}{f.required ? ' *' : ''}</label>
+                  <div key={f.key} className={ui.providerRow}>
+                    <label className={ui.providerRowLabel}>{f.label}{f.required ? ' *' : ''}</label>
                     <input
-                      className="grow"
+                      className={ui.cx(ui.field, ui.grow)}
                       type={f.type === 'password' ? 'password' : 'text'}
                       placeholder={
                         f.type === 'password' && p.hasSecrets
@@ -106,29 +107,29 @@ export function SpeechMarketplace({ kind }: { kind: 'stt' | 'tts' }) {
               </div>
             )}
 
-            <div className="provider-foot">
+            <div className={ui.providerFoot}>
               <button
-                className={`btn ${p.active ? '' : 'primary'}`}
+                className={ui.cx(ui.btn, !p.active && ui.btnPrimary)}
                 disabled={busy === p.id}
                 onClick={() => activate(p)}
               >
                 {busy === p.id ? 'Saving…' : p.active ? 'Save changes' : 'Use this provider'}
               </button>
               {p.docsUrl && (
-                <a className="btn small" href={p.docsUrl} target="_blank" rel="noreferrer">Docs ↗</a>
+                <a className={ui.cx(ui.btn, ui.btnSmall)} href={p.docsUrl} target="_blank" rel="noreferrer">Docs ↗</a>
               )}
               {notice?.id === p.id && (
-                <span className={notice.error ? 'error' : 'saved-note'}>{notice.text}</span>
+                <span className={notice.error ? ui.errorText : ui.savedNote}>{notice.text}</span>
               )}
             </div>
           </div>
         ))}
       </div>
 
-      <p className="muted marketplace-footer">
+      <p className={ui.marketplaceFooter}>
         Vendors can add their own connection: a plugin registers a provider through the{' '}
-        <code>speech.providers</code> filter and its card appears here automatically. See{' '}
-        <code>docs/ARCHITECTURE.md</code>.
+        <code className={ui.codeInline}>speech.providers</code> filter and its card appears here automatically. See{' '}
+        <code className={ui.codeInline}>docs/ARCHITECTURE.md</code>.
       </p>
     </div>
   );

@@ -1,4 +1,4 @@
-# Voiceform Roadmap
+# Voiceform Roadmap 
 
 Voiceform's north star is the **WordPress model**: a beautiful public frontend (the
 form) driven entirely by a self-hosted admin backend, made extensible enough that a
@@ -45,7 +45,7 @@ Shipped and working:
 The gap to the WordPress model: themes are trapped inside forms, the form builder and
 theme settings share one editor, the AI panel isn't customizable, there's no way to
 install anything with one click, and there's no auth. The milestones below close those
-gaps in order.
+gaps in order. 
 
 ---
 

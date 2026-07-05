@@ -1,12 +1,15 @@
 /* Voiceform widget styles. Everything is prefixed vf- and themed via CSS
    variables set from the form's theme, so it can't collide with host pages. */
 
-.vf-shell {
+:root {
   --vf-primary: #6c5ce7;
   --vf-bg: #0f1117;
   --vf-surface: #1a1d27;
   --vf-text: #f2f3f7;
   --vf-radius: 14px;
+}
+
+.vf-shell {
   display: flex;
   width: 100%;
   min-height: 480px;

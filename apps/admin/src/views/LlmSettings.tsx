@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type LlmProviderCard, type LlmTestResult } from '../api.js';
+import * as ui from '../ui.js';
 
 /**
  * AI Model -> LLM Settings: choose the brain behind every form conversation.
@@ -56,47 +57,48 @@ export function LlmSettings() {
     }
   }
 
-  if (!providers) return <div className="page"><p className="muted">Loading…</p></div>;
+  if (!providers) return <div className={ui.page}><p className={ui.muted}>Loading…</p></div>;
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <h1>LLM Settings</h1>
+    <div className={ui.page}>
+      <header className={ui.pageHeader}>
+        <h1 className={ui.pageTitle}>LLM Settings</h1>
       </header>
-      <p className="muted marketplace-blurb">
+      <p className={ui.marketplaceBlurb}>
         The model that holds the conversation and fills in the form. One choice for the whole
         instance. With an LLM connected, visitors can answer several questions at once, in any
         order, and mis-heard names or emails get read back for confirmation. Keys are stored
         server-side and never sent to visitors' browsers.
       </p>
 
-      <div className="marketplace">
+      <div className={ui.marketplace}>
         {providers.map((p) => (
-          <div key={p.id} className={`card provider-card ${p.active ? 'provider-active' : ''}`}>
-            <div className="provider-head">
+          <div key={p.id} className={ui.cx(ui.providerCard, p.active && ui.providerActive)}>
+            <div className={ui.providerHead}>
               <div>
-                <h3>{p.name}</h3>
-                <span className="vendor">{p.vendor}</span>
+                <h3 className={ui.cardTitle}>{p.name}</h3>
+                <span className={ui.vendor}>{p.vendor}</span>
               </div>
-              {p.active && <span className="active-pill">✓ Active</span>}
+              {p.active && <span className={ui.activePill}>✓ Active</span>}
             </div>
 
-            <div className="badges">
+            <div className={ui.badges}>
               {p.badges.map((b) => (
-                <span key={b} className={`badge badge-${b.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{b}</span>
+                <span key={b} className={ui.badgeClass(b)}>{b}</span>
               ))}
             </div>
 
-            <p className="muted provider-desc">{p.description}</p>
+            <p className={ui.providerDesc}>{p.description}</p>
 
             {p.configFields.length > 0 && (
-              <div className="provider-config">
+              <div className={ui.providerConfig}>
                 {p.configFields.map((f) => (
                   <div key={f.key}>
                     {f.type === 'checkbox' ? (
-                      <div className="setting-row">
-                        <label className="check">
+                      <div className={ui.providerRow}>
+                        <label className={ui.check}>
                           <input
+                            className={ui.accent}
                             type="checkbox"
                             checked={drafts[p.id]?.[f.key] === 'true'}
                             onChange={(e) =>
@@ -110,10 +112,10 @@ export function LlmSettings() {
                         </label>
                       </div>
                     ) : (
-                      <div className="setting-row">
-                        <label>{f.label}{f.required ? ' *' : ''}</label>
+                      <div className={ui.providerRow}>
+                        <label className={ui.providerRowLabel}>{f.label}{f.required ? ' *' : ''}</label>
                         <input
-                          className="grow"
+                          className={ui.cx(ui.field, ui.grow)}
                           type={f.type === 'password' ? 'password' : 'text'}
                           placeholder={
                             f.type === 'password' && p.hasSecrets
@@ -130,32 +132,32 @@ export function LlmSettings() {
                         />
                       </div>
                     )}
-                    {f.hint && <p className="field-hint">{f.hint}</p>}
+                    {f.hint && <p className={ui.fieldHint}>{f.hint}</p>}
                   </div>
                 ))}
               </div>
             )}
 
-            <div className="provider-foot">
+            <div className={ui.providerFoot}>
               <button
-                className={`btn ${p.active ? '' : 'primary'}`}
+                className={ui.cx(ui.btn, !p.active && ui.btnPrimary)}
                 disabled={busy === p.id}
                 onClick={() => activate(p)}
               >
                 {busy === p.id ? 'Saving…' : p.active ? 'Save changes' : 'Use this model'}
               </button>
               <button
-                className="btn small"
+                className={ui.cx(ui.btn, ui.btnSmall)}
                 disabled={testing === p.id}
                 onClick={() => testConnection(p)}
               >
                 {testing === p.id ? 'Testing…' : 'Test connection'}
               </button>
               {p.docsUrl && (
-                <a className="btn small" href={p.docsUrl} target="_blank" rel="noreferrer">Docs ↗</a>
+                <a className={ui.cx(ui.btn, ui.btnSmall)} href={p.docsUrl} target="_blank" rel="noreferrer">Docs ↗</a>
               )}
               {notice?.id === p.id && (
-                <span className={notice.error ? 'error' : 'saved-note'}>{notice.text}</span>
+                <span className={notice.error ? ui.errorText : ui.savedNote}>{notice.text}</span>
               )}
             </div>
             {testResults[p.id] && <TestResultLine result={testResults[p.id]} />}
@@ -163,10 +165,10 @@ export function LlmSettings() {
         ))}
       </div>
 
-      <p className="muted marketplace-footer">
+      <p className={ui.marketplaceFooter}>
         If a connected model fails mid-conversation, Voiceform degrades gracefully to the
         scripted assistant rather than breaking the form. Plugins can add model vendors via the{' '}
-        <code>llm.providers</code> filter.
+        <code className={ui.codeInline}>llm.providers</code> filter.
       </p>
     </div>
   );
@@ -174,10 +176,10 @@ export function LlmSettings() {
 
 function TestResultLine({ result }: { result: LlmTestResult }) {
   if (!result.ok) {
-    return <p className="test-result error">✕ Connection failed{result.error ? ` — ${result.error}` : ''}</p>;
+    return <p className={ui.testResult(false)}>✕ Connection failed{result.error ? ` — ${result.error}` : ''}</p>;
   }
   return (
-    <p className="test-result ok">
+    <p className={ui.testResult(true)}>
       ✓ Connected in {((result.latencyMs ?? 0) / 1000).toFixed(1)}s
       {result.reply ? <> · reply: “{result.reply}”</> : null}
       {result.thinking === 'detected' && <> · <strong>thinking detected</strong> (reasoning tokens are being generated)</>}

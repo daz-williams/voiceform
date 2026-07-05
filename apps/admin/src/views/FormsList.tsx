@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type FormWithCount } from '../api.js';
 import type { View } from '../App.js';
+import * as ui from '../ui.js';
 
 export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
   const [forms, setForms] = useState<FormWithCount[] | null>(null);
@@ -29,44 +30,44 @@ export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
     setForms((fs) => (fs ?? []).filter((f) => f.id !== id));
   }
 
-  if (error) return <div className="page"><p className="error">{error}</p></div>;
-  if (!forms) return <div className="page"><p className="muted">Loading…</p></div>;
+  if (error) return <div className={ui.page}><p className={ui.errorText}>{error}</p></div>;
+  if (!forms) return <div className={ui.page}><p className={ui.muted}>Loading…</p></div>;
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <h1>Forms</h1>
-        <button className="btn primary" onClick={createForm}>+ New form</button>
+    <div className={ui.page}>
+      <header className={ui.pageHeader}>
+        <h1 className={ui.pageTitle}>Forms</h1>
+        <button className={ui.cx(ui.btn, ui.btnPrimary)} onClick={createForm}>+ New form</button>
       </header>
 
-      <div className="cards">
+      <div className={ui.cards}>
         {forms.map((form) => (
-          <div key={form.id} className="card form-card">
-            <div className="form-card-main" onClick={() => onNavigate({ name: 'editor', formId: form.id })}>
-              <h3>{form.name}</h3>
-              <p className="muted">
+          <div key={form.id} className={ui.formCard}>
+            <div className={ui.formCardMain} onClick={() => onNavigate({ name: 'editor', formId: form.id })}>
+              <h3 className="mb-0.5 text-[15px] font-bold">{form.name}</h3>
+              <p className="text-xs text-muted">
                 {form.fields.length} fields · {form.submissionCount ?? 0} submissions ·{' '}
                 {form.settings.inputMode} mode
               </p>
             </div>
-            <div className="form-card-actions">
-              <a className="btn small" href={`/f/${form.id}`} target="_blank" rel="noreferrer">
+            <div className={ui.formCardActions}>
+              <a className={ui.cx(ui.btn, ui.btnSmall)} href={`/f/${form.id}`} target="_blank" rel="noreferrer">
                 View ↗
               </a>
-              <button className="btn small" onClick={() => onNavigate({ name: 'submissions', formId: form.id })}>
+              <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => onNavigate({ name: 'submissions', formId: form.id })}>
                 Submissions
               </button>
-              <button className="btn small" onClick={() => onNavigate({ name: 'editor', formId: form.id })}>
+              <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => onNavigate({ name: 'editor', formId: form.id })}>
                 Edit
               </button>
-              <button className="btn small danger" onClick={() => remove(form.id, form.name)}>
+              <button className={ui.cx(ui.btn, ui.btnSmall, ui.btnDanger)} onClick={() => remove(form.id, form.name)}>
                 Delete
               </button>
             </div>
           </div>
         ))}
         {forms.length === 0 && (
-          <p className="muted">No forms yet — create your first one.</p>
+          <p className={ui.muted}>No forms yet — create your first one.</p>
         )}
       </div>
     </div>

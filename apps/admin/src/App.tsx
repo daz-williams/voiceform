@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FormsList } from './views/FormsList.js';
 import { FormEditor } from './views/FormEditor.js';
 import { Submissions } from './views/Submissions.js';
 import { Settings } from './views/Settings.js';
 import { SpeechMarketplace } from './views/SpeechMarketplace.js';
 import { LlmSettings } from './views/LlmSettings.js';
+import logo from './assets/images/logo-3.svg';
+import * as ui from './ui.js';
 
 export type View =
   | { name: 'forms' }
@@ -15,68 +17,111 @@ export type View =
   | { name: 'tts' }
   | { name: 'settings' };
 
+type Theme = 'light' | 'dark';
+
+function useTheme(): [Theme, () => void] {
+  const [theme, setTheme] = useState<Theme>(
+    () => (localStorage.getItem('vf-theme') as Theme) || 'light',
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    localStorage.setItem('vf-theme', theme);
+  }, [theme]);
+
+  return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
+}
+
 export function App() {
   const [view, setView] = useState<View>({ name: 'forms' });
+  const [theme, toggleTheme] = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Navigating always closes the mobile drawer; on desktop it's a no-op.
+  function go(next: View) {
+    setView(next);
+    setMenuOpen(false);
+  }
 
   return (
-    <div className="admin">
-      <aside className="sidebar">
-        <div className="brand" onClick={() => setView({ name: 'forms' })}>
-          <span className="brand-orb" />
-          Voiceform
+    <div className={ui.appShell}>
+      <aside className={ui.cx(ui.sidebar, menuOpen ? 'translate-x-0' : '-translate-x-full')}>
+        <div className={ui.brand} onClick={() => go({ name: 'forms' })}>
+          <img src={logo} alt="Voiceform Logo" className="size-8" />
+          <span className="flex text-lg tracking-wide">
+            <span className="font-bold">VOICE</span><span className="font-normal">FORM</span>
+          </span>
         </div>
-        <nav>
+        <nav className={ui.sidebarNav}>
           <button
-            className={['forms', 'editor', 'submissions'].includes(view.name) ? 'active' : ''}
-            onClick={() => setView({ name: 'forms' })}
+            className={ui.navBtn(['forms', 'editor', 'submissions'].includes(view.name))}
+            onClick={() => go({ name: 'forms' })}
           >
             ▤ Forms
           </button>
-          <div className="nav-section">AI Model</div>
+          <div className={ui.navSection}>AI Model</div>
           <button
-            className={view.name === 'llm' ? 'active' : ''}
-            onClick={() => setView({ name: 'llm' })}
+            className={ui.navBtn(view.name === 'llm')}
+            onClick={() => go({ name: 'llm' })}
           >
             ✦ LLM Settings
           </button>
-          <div className="nav-section">Voice</div>
+          <div className={ui.navSection}>Voice</div>
           <button
-            className={view.name === 'stt' ? 'active' : ''}
-            onClick={() => setView({ name: 'stt' })}
+            className={ui.navBtn(view.name === 'stt')}
+            onClick={() => go({ name: 'stt' })}
           >
             ◉ Speech to text
           </button>
           <button
-            className={view.name === 'tts' ? 'active' : ''}
-            onClick={() => setView({ name: 'tts' })}
+            className={ui.navBtn(view.name === 'tts')}
+            onClick={() => go({ name: 'tts' })}
           >
             ♪ Text to speech
           </button>
-          <div className="nav-section">System</div>
+          <div className={ui.navSection}>System</div>
           <button
-            className={view.name === 'settings' ? 'active' : ''}
-            onClick={() => setView({ name: 'settings' })}
+            className={ui.navBtn(view.name === 'settings')}
+            onClick={() => go({ name: 'settings' })}
           >
             ⚙ Settings
           </button>
         </nav>
-        <footer>
-          v0.1.0 · <a href="https://github.com" target="_blank" rel="noreferrer">open source</a>
+        <button className={ui.themeToggle} onClick={toggleTheme}>
+          {theme === 'dark' ? '☀' : '☾'}
+          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </button>
+        <footer className={ui.sidebarFooter}>
+          v0.1.0 · <a className={ui.sidebarFooterLink} href="https://github.com" target="_blank" rel="noreferrer">open source</a>
         </footer>
       </aside>
 
-      <main className="content">
-        {view.name === 'forms' && <FormsList onNavigate={setView} />}
-        {view.name === 'editor' && (
-          <FormEditor formId={view.formId} onNavigate={setView} />
-        )}
-        {view.name === 'submissions' && (
-          <Submissions formId={view.formId} onNavigate={setView} />
-        )}
-        {view.name === 'llm' && <LlmSettings />}
-        {view.name === 'stt' && <SpeechMarketplace kind="stt" />}
-        {view.name === 'tts' && <SpeechMarketplace kind="tts" />}
-        {view.name === 'settings' && <Settings />}
+      {menuOpen && <div className={ui.backdrop} onClick={() => setMenuOpen(false)} />}
+
+      <main className={ui.mainCol}>
+        <header className={ui.mobileBar}>
+          <button className={ui.hamburger} aria-label="Open menu" onClick={() => setMenuOpen(true)}>☰</button>
+          <img src={logo} alt="Voiceform Logo" className="size-7" />
+          <span className="flex text-base tracking-wide">
+            <span className="font-bold">VOICE</span><span className="font-normal">FORM</span>
+          </span>
+        </header>
+
+        <div className={ui.content}>
+          <div className={ui.contentCard}>
+            {view.name === 'forms' && <FormsList onNavigate={go} />}
+            {view.name === 'editor' && (
+              <FormEditor formId={view.formId} onNavigate={go} />
+            )}
+            {view.name === 'submissions' && (
+              <Submissions formId={view.formId} onNavigate={go} />
+            )}
+            {view.name === 'llm' && <LlmSettings />}
+            {view.name === 'stt' && <SpeechMarketplace kind="stt" />}
+            {view.name === 'tts' && <SpeechMarketplace kind="tts" />}
+            {view.name === 'settings' && <Settings />}
+          </div>
+        </div>
       </main>
     </div>
   );

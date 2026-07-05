@@ -13,6 +13,13 @@ services:
     image: node:22-slim
     container_name: voiceform-app
     working_dir: /app
+    # Run as the host user (uid:gid 1000 — matches a typical single-user host
+    # and the node image's built-in `node` user) so every file the container
+    # writes back through the bind mount — including each workspace's dist —
+    # stays host-owned instead of root-owned. Without this, the in-container
+    # `vite build --watch` leaves root-owned dist dirs that break a subsequent
+    # host-side `npm run build`. Override per-host with `UID=… GID=… docker compose up`.
+    user: "${UID:-1000}:${GID:-1000}"
     # Install into the named volume (so the container's Linux binaries never
     # clash with a host node_modules), then run every workspace in watch mode.
     command: sh -c "npm install && npm run dev"

@@ -10,3 +10,9 @@ models/
 # Personal/deployment-specific compose overlays (e.g. reverse proxy, tunnels).
 docker-compose.deploy.yml
 docker-compose.*.local.yml
+
+# Local infra glue (external cloudflared network); not portable
+docker-compose.override.yml
+
+# Local scratch
+.tmp/

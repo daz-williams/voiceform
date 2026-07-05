@@ -3,6 +3,7 @@ import type { FormField, VoiceForm } from '@voiceform/core';
 import { api } from '../api.js';
 import type { View } from '../App.js';
 import { AppearanceTab, ConversationTab, DestinationsTab, ShareTab } from './EditorTabs.js';
+import * as ui from '../ui.js';
 
 type Tab = 'fields' | 'appearance' | 'conversation' | 'destinations' | 'share';
 
@@ -44,40 +45,40 @@ export function FormEditor({ formId, onNavigate }: { formId: string; onNavigate:
     }
   }
 
-  if (error && !form) return <div className="page"><p className="error">{error}</p></div>;
-  if (!form) return <div className="page"><p className="muted">Loading…</p></div>;
+  if (error && !form) return <div className={ui.page}><p className={ui.errorText}>{error}</p></div>;
+  if (!form) return <div className={ui.page}><p className={ui.muted}>Loading…</p></div>;
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <button className="btn small" onClick={() => onNavigate({ name: 'forms' })}>← Forms</button>
+    <div className={ui.page}>
+      <header className={ui.pageHeader}>
+        <div className={ui.headerGroup}>
+          <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => onNavigate({ name: 'forms' })}>← Forms</button>
           <input
-            className="title-input"
+            className={ui.titleInput}
             value={form.name}
             onChange={(e) => patch({ name: e.target.value })}
           />
         </div>
-        <div className="header-actions">
-          {savedAt > 0 && Date.now() - savedAt < 4000 && <span className="saved-note">Saved ✓</span>}
-          {error && <span className="error">{error}</span>}
-          <a className="btn" href={`/f/${form.id}`} target="_blank" rel="noreferrer">Preview ↗</a>
-          <button className="btn primary" onClick={save} disabled={saving}>
+        <div className={ui.headerActions}>
+          {savedAt > 0 && Date.now() - savedAt < 4000 && <span className={ui.savedNote}>Saved ✓</span>}
+          {error && <span className={ui.errorText}>{error}</span>}
+          <a className={ui.btn} href={`/f/${form.id}`} target="_blank" rel="noreferrer">Preview ↗</a>
+          <button className={ui.cx(ui.btn, ui.btnPrimary)} onClick={save} disabled={saving}>
             {saving ? 'Saving…' : 'Save'}
           </button>
         </div>
       </header>
 
       <input
-        className="desc-input"
+        className={ui.descInput}
         placeholder="Description shown at the top of the form (optional)"
         value={form.description ?? ''}
         onChange={(e) => patch({ description: e.target.value })}
       />
 
-      <div className="tabs">
+      <div className={ui.tabs}>
         {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+          <button key={t.id} className={ui.tabBtn(tab === t.id)} onClick={() => setTab(t.id)}>
             {t.label}
           </button>
         ))}
@@ -127,24 +128,26 @@ function FieldsTab({ fields, onChange }: { fields: FormField[]; onChange: (f: Fo
   }
 
   return (
-    <div className="fields-editor">
+    <div className={ui.fieldsEditor}>
       {fields.map((field, i) => (
-        <div key={i} className="card field-card">
-          <div className="field-row">
+        <div key={i} className={ui.fieldCard}>
+          <div className={ui.fieldRow}>
             <input
-              className="grow"
+              className={ui.cx(ui.field, ui.grow)}
               value={field.label}
               placeholder="Question / label"
               onChange={(e) => update(i, { label: e.target.value })}
             />
             <select
+              className={ui.field}
               value={field.type}
               onChange={(e) => update(i, { type: e.target.value as FormField['type'] })}
             >
               {FIELD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
-            <label className="check">
+            <label className={ui.check}>
               <input
+                className={ui.accent}
                 type="checkbox"
                 checked={field.required}
                 onChange={(e) => update(i, { required: e.target.checked })}
@@ -152,15 +155,16 @@ function FieldsTab({ fields, onChange }: { fields: FormField[]; onChange: (f: Fo
               required
             </label>
           </div>
-          <div className="field-row">
+          <div className={ui.fieldRow}>
             <input
+              className={ui.field}
               value={field.id}
               title="Field key used in submissions"
               onChange={(e) => update(i, { id: e.target.value.replace(/[^a-z0-9_]/gi, '_').toLowerCase() })}
             />
             {['select', 'radio', 'checkbox'].includes(field.type) && (
               <input
-                className="grow"
+                className={ui.cx(ui.field, ui.grow)}
                 placeholder="Options, comma separated"
                 value={(field.options ?? []).join(', ')}
                 onChange={(e) =>
@@ -169,18 +173,18 @@ function FieldsTab({ fields, onChange }: { fields: FormField[]; onChange: (f: Fo
               />
             )}
             <input
-              className="grow"
+              className={ui.cx(ui.field, ui.grow)}
               placeholder="Hint for the AI (optional)"
               value={field.aiHint ?? ''}
               onChange={(e) => update(i, { aiHint: e.target.value })}
             />
-            <button className="btn small" onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
-            <button className="btn small" onClick={() => move(i, 1)} disabled={i === fields.length - 1}>↓</button>
-            <button className="btn small danger" onClick={() => onChange(fields.filter((_, j) => j !== i))}>✕</button>
+            <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
+            <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => move(i, 1)} disabled={i === fields.length - 1}>↓</button>
+            <button className={ui.cx(ui.btn, ui.btnSmall, ui.btnDanger)} onClick={() => onChange(fields.filter((_, j) => j !== i))}>✕</button>
           </div>
         </div>
       ))}
-      <button className="btn" onClick={addField}>+ Add field</button>
+      <button className={ui.btn} onClick={addField}>+ Add field</button>
     </div>
   );
 }

@@ -43,6 +43,26 @@ order and validates the answers (it even understands emails spoken as
 conversation becomes fully natural — visitors can answer several questions at once, in
 any order, and Claude extracts and normalises everything.
 
+## Prefer Docker?
+
+Everything runs in a container too — no Node.js on the host required.
+
+```bash
+docker compose up          # dev: hot reload for the server and the widget
+```
+
+This mounts your working tree and runs the watchers, so edits to any TypeScript or CSS
+are picked up on a refresh. For a production image (built once, no source mount):
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Deployment-specific bits — a reverse proxy, TLS, a Cloudflare tunnel — belong in your
+own overlay file layered on with a second `-f`, not in the committed compose files.
+Optional self-hosted Whisper STT (needs an NVIDIA GPU) is a profile: `docker compose
+--profile whisper up`.
+
 ## Embed it in any website
 
 Voiceform isn't just a hosted page — it's a widget you can drop into anything (plain
@@ -145,14 +165,13 @@ Design principles (the details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE
 
 ## Roadmap
 
-- [x] STT/TTS provider marketplace (browser, self-hosted Whisper, Deepgram, OpenAI, ElevenLabs)
-- [ ] Streaming STT for lower voice latency
-- [x] LLM marketplace: Claude, GPT, Gemini, and bring-your-own OpenAI-compatible endpoints
-- [ ] Theme marketplace format & community theme directory
-- [ ] Multi-page / conditional-logic forms
-- [ ] i18n — the conversation already follows the browser language for STT
-- [ ] One-click deploy templates (Docker, Railway, Fly.io, Vercel)
-- [ ] npm-installable `@voiceform/server` for slotting into existing Node apps
+Voiceform is heading for the full WordPress model: first-class reusable **themes** with
+a live-preview Customizer, an advanced **form builder** separate from theming, a
+customizable **AI panel** (orb styles, layouts, floating chat), marketplace-style
+**destinations & integrations**, and a **one-click plugin ecosystem**.
+
+The full milestone plan — with what's shipped, what's next, and good first issues —
+lives in [`ROADMAP.md`](ROADMAP.md).
 
 ## Contributing
 

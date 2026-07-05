@@ -100,7 +100,10 @@
 }
 .vf-form-header h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; }
 .vf-form-header p { margin: 0; opacity: 0.65; font-size: 14px; }
-.vf-logo { height: 36px; margin-bottom: 14px; display: block; }
+.vf-logo { height: 36px; display: block; }
+.vf-brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.vf-brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.vf-header-center .vf-brand-row { justify-content: center; }
 
 .vf-fields { display: flex; flex-direction: column; gap: 18px; flex: 1; }
 .vf-field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; opacity: 0.85; }

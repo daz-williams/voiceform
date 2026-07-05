@@ -71,13 +71,18 @@ export function FormPanel({ form, tokens, values, recentFields, done, onEdit, on
   return (
     <div className="vf-form-panel">
       <header className={`vf-form-header ${tokens.logoPosition === 'center' ? 'vf-header-center' : ''}`}>
-        {tokens.logoUrl && (
-          <img
-            src={tokens.logoUrl}
-            alt=""
-            className="vf-logo"
-            style={tokens.logoSize ? { height: tokens.logoSize } : undefined}
-          />
+        {(tokens.logoUrl || tokens.brandName) && (
+          <div className="vf-brand-row">
+            {tokens.logoUrl && (
+              <img
+                src={tokens.logoUrl}
+                alt={tokens.brandName ?? ''}
+                className="vf-logo"
+                style={tokens.logoSize ? { height: tokens.logoSize } : undefined}
+              />
+            )}
+            {tokens.brandName && <span className="vf-brand-name">{tokens.brandName}</span>}
+          </div>
         )}
         <h1>{form.name}</h1>
         {form.description && <p>{form.description}</p>}

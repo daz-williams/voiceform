@@ -484,6 +484,15 @@ function BrandSection({ tokens, onChange }: { tokens: FormTheme; onChange: (p: P
         <input className={ui.cx(ui.field, 'w-full')} placeholder="https://…/logo.svg" value={tokens.logoUrl ?? ''} onChange={(e) => onChange({ logoUrl: e.target.value || undefined })} />
       </div>
       <div>
+        <Label>Brand name (shown beside the logo)</Label>
+        <input
+          className={ui.cx(ui.field, 'w-full')}
+          placeholder="e.g. Acme Inc."
+          value={tokens.brandName ?? ''}
+          onChange={(e) => onChange({ brandName: e.target.value || undefined })}
+        />
+      </div>
+      <div>
         <Label>Logo height — {tokens.logoSize ?? '36px'}</Label>
         <input className={ui.cx(ui.accent, 'w-full')} type="range" min="20" max="80" value={parseInt(tokens.logoSize ?? '36', 10)} onChange={(e) => onChange({ logoSize: `${e.target.value}px` })} />
       </div>

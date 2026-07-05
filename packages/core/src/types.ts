@@ -81,6 +81,8 @@ export interface FormTheme {
   logoPosition?: 'left' | 'center';
   /** Logo height, e.g. "36px". */
   logoSize?: string;
+  /** Company/brand name shown to the right of the logo. */
+  brandName?: string;
   /** Show the "Powered by Voiceform" note. */
   poweredBy?: boolean;
 }

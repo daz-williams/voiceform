@@ -106,6 +106,10 @@ export const field =
   'rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[13px] text-body placeholder:text-muted focus:border-accent focus:outline-none';
 export const fieldColor =
   'h-[30px] w-11 cursor-pointer rounded-lg border border-line bg-surface-2 p-0.5';
+// For inputs sitting on a raised (surface-2) card — white so they pop against
+// the gray. Important-flagged: same-property utilities don't resolve by
+// className order.
+export const fieldOnRaised = 'bg-surface!';
 export const grow = 'min-w-[140px] flex-1';
 export const check =
   'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap';

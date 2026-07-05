@@ -214,13 +214,13 @@ function FieldsTab({ fields, onChange }: { fields: FormField[]; onChange: (f: Fo
               ⠿
             </span>
             <input
-              className={ui.cx(ui.field, ui.grow)}
+              className={ui.cx(ui.field, ui.fieldOnRaised, ui.grow)}
               value={field.label}
               placeholder={field.type === 'statement' ? 'What the assistant says' : 'Question / label'}
               onChange={(e) => update(i, { label: e.target.value })}
             />
             <select
-              className={ui.field}
+              className={ui.cx(ui.field, ui.fieldOnRaised)}
               value={field.type}
               onChange={(e) => update(i, { type: e.target.value as FormField['type'] })}
             >
@@ -247,14 +247,14 @@ function FieldsTab({ fields, onChange }: { fields: FormField[]; onChange: (f: Fo
           {!structural && (
             <div className={ui.fieldRow}>
               <input
-                className={ui.field}
+                className={ui.cx(ui.field, ui.fieldOnRaised)}
                 value={field.id}
                 title="Field key used in submissions"
                 onChange={(e) => update(i, { id: e.target.value.replace(/[^a-z0-9_]/gi, '_').toLowerCase() })}
               />
               {typeInfo(field.type)?.hasOptions && (
                 <input
-                  className={ui.cx(ui.field, ui.grow)}
+                  className={ui.cx(ui.field, ui.fieldOnRaised, ui.grow)}
                   placeholder="Options, comma separated"
                   value={(field.options ?? []).join(', ')}
                   onChange={(e) =>
@@ -263,7 +263,7 @@ function FieldsTab({ fields, onChange }: { fields: FormField[]; onChange: (f: Fo
                 />
               )}
               <input
-                className={ui.cx(ui.field, ui.grow)}
+                className={ui.cx(ui.field, ui.fieldOnRaised, ui.grow)}
                 placeholder="Hint for the AI (optional)"
                 value={field.aiHint ?? ''}
                 onChange={(e) => update(i, { aiHint: e.target.value })}

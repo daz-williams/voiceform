@@ -105,6 +105,13 @@ const BUILTINS: LlmProviderEntry[] = [
         },
         { key: 'model', label: 'Model name', type: 'text', placeholder: '(as expected by your server)' },
         { key: 'apiKey', label: 'API key (if required)', type: 'password' },
+        {
+          key: 'disableThinking',
+          label: 'Disable thinking ("enable_thinking": false)',
+          type: 'checkbox',
+          hint:
+            'Asks the server to skip reasoning/thinking tokens for faster replies. Only honoured by certain models and servers (e.g. Qwen on llama.cpp or vLLM) — others silently ignore it. Use "Test connection" to verify.',
+        },
       ],
     },
     create: (config) =>
@@ -112,6 +119,7 @@ const BUILTINS: LlmProviderEntry[] = [
         baseUrl: config.baseUrl,
         apiKey: config.apiKey || undefined,
         model: config.model || undefined,
+        disableThinking: config.disableThinking === 'true',
       }),
   },
 ];

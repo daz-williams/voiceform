@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type LlmProviderCard } from '../api.js';
+import { api, type LlmProviderCard, type LlmTestResult } from '../api.js';
 
 /**
  * AI Model -> LLM Settings: choose the brain behind every form conversation.
@@ -11,7 +11,9 @@ export function LlmSettings() {
   const [providers, setProviders] = useState<LlmProviderCard[] | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
   const [busy, setBusy] = useState('');
+  const [testing, setTesting] = useState('');
   const [notice, setNotice] = useState<{ id: string; text: string; error?: boolean } | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, LlmTestResult>>({});
 
   async function load() {
     const all = await api.getLlmProviders();
@@ -34,6 +36,23 @@ export function LlmSettings() {
       setNotice({ id: p.id, text: (e as Error).message, error: true });
     } finally {
       setBusy('');
+    }
+  }
+
+  async function testConnection(p: LlmProviderCard) {
+    setTesting(p.id);
+    setTestResults((r) => {
+      const next = { ...r };
+      delete next[p.id];
+      return next;
+    });
+    try {
+      const result = await api.testLlm(p.id, drafts[p.id] ?? {});
+      setTestResults((r) => ({ ...r, [p.id]: result }));
+    } catch (e) {
+      setTestResults((r) => ({ ...r, [p.id]: { ok: false, error: (e as Error).message } }));
+    } finally {
+      setTesting('');
     }
   }
 
@@ -73,24 +92,45 @@ export function LlmSettings() {
             {p.configFields.length > 0 && (
               <div className="provider-config">
                 {p.configFields.map((f) => (
-                  <div key={f.key} className="setting-row">
-                    <label>{f.label}{f.required ? ' *' : ''}</label>
-                    <input
-                      className="grow"
-                      type={f.type === 'password' ? 'password' : 'text'}
-                      placeholder={
-                        f.type === 'password' && p.hasSecrets
-                          ? '•••••••• saved — enter to replace'
-                          : f.placeholder
-                      }
-                      value={drafts[p.id]?.[f.key] ?? ''}
-                      onChange={(e) =>
-                        setDrafts((d) => ({
-                          ...d,
-                          [p.id]: { ...(d[p.id] ?? {}), [f.key]: e.target.value },
-                        }))
-                      }
-                    />
+                  <div key={f.key}>
+                    {f.type === 'checkbox' ? (
+                      <div className="setting-row">
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={drafts[p.id]?.[f.key] === 'true'}
+                            onChange={(e) =>
+                              setDrafts((d) => ({
+                                ...d,
+                                [p.id]: { ...(d[p.id] ?? {}), [f.key]: e.target.checked ? 'true' : '' },
+                              }))
+                            }
+                          />
+                          {f.label}
+                        </label>
+                      </div>
+                    ) : (
+                      <div className="setting-row">
+                        <label>{f.label}{f.required ? ' *' : ''}</label>
+                        <input
+                          className="grow"
+                          type={f.type === 'password' ? 'password' : 'text'}
+                          placeholder={
+                            f.type === 'password' && p.hasSecrets
+                              ? '•••••••• saved — enter to replace'
+                              : f.placeholder
+                          }
+                          value={drafts[p.id]?.[f.key] ?? ''}
+                          onChange={(e) =>
+                            setDrafts((d) => ({
+                              ...d,
+                              [p.id]: { ...(d[p.id] ?? {}), [f.key]: e.target.value },
+                            }))
+                          }
+                        />
+                      </div>
+                    )}
+                    {f.hint && <p className="field-hint">{f.hint}</p>}
                   </div>
                 ))}
               </div>
@@ -104,6 +144,13 @@ export function LlmSettings() {
               >
                 {busy === p.id ? 'Saving…' : p.active ? 'Save changes' : 'Use this model'}
               </button>
+              <button
+                className="btn small"
+                disabled={testing === p.id}
+                onClick={() => testConnection(p)}
+              >
+                {testing === p.id ? 'Testing…' : 'Test connection'}
+              </button>
               {p.docsUrl && (
                 <a className="btn small" href={p.docsUrl} target="_blank" rel="noreferrer">Docs ↗</a>
               )}
@@ -111,6 +158,7 @@ export function LlmSettings() {
                 <span className={notice.error ? 'error' : 'saved-note'}>{notice.text}</span>
               )}
             </div>
+            {testResults[p.id] && <TestResultLine result={testResults[p.id]} />}
           </div>
         ))}
       </div>
@@ -121,5 +169,19 @@ export function LlmSettings() {
         <code>llm.providers</code> filter.
       </p>
     </div>
+  );
+}
+
+function TestResultLine({ result }: { result: LlmTestResult }) {
+  if (!result.ok) {
+    return <p className="test-result error">✕ Connection failed{result.error ? ` — ${result.error}` : ''}</p>;
+  }
+  return (
+    <p className="test-result ok">
+      ✓ Connected in {((result.latencyMs ?? 0) / 1000).toFixed(1)}s
+      {result.reply ? <> · reply: “{result.reply}”</> : null}
+      {result.thinking === 'detected' && <> · <strong>thinking detected</strong> (reasoning tokens are being generated)</>}
+      {result.thinking === 'none' && <> · <strong>no thinking detected</strong></>}
+    </p>
   );
 }

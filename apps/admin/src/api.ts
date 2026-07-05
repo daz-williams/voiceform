@@ -15,6 +15,14 @@ export type LlmProviderCard = LlmProviderInfo & {
   config: Record<string, string>;
 };
 
+export type LlmTestResult = {
+  ok: boolean;
+  latencyMs?: number;
+  reply?: string;
+  thinking?: 'detected' | 'none' | 'n/a';
+  error?: string;
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     headers: { 'content-type': 'application/json' },
@@ -50,6 +58,11 @@ export const api = {
   getLlmProviders: () => request<LlmProviderCard[]>('/llm/providers'),
   saveLlm: (provider: string, config: Record<string, string>) =>
     request<{ ok: boolean }>('/llm', { method: 'PUT', body: JSON.stringify({ provider, config }) }),
+  testLlm: (provider: string, config: Record<string, string>) =>
+    request<LlmTestResult>('/llm/test', {
+      method: 'POST',
+      body: JSON.stringify({ provider, config }),
+    }),
   getSettings: () => request<Record<string, string | boolean>>('/settings'),
   saveSettings: (settings: Record<string, string>) =>
     request<{ ok: boolean }>('/settings', { method: 'PUT', body: JSON.stringify(settings) }),

@@ -14,10 +14,13 @@ export type SpeechKind = 'stt' | 'tts';
 export interface SpeechConfigField {
   key: string;
   label: string;
-  type: 'text' | 'password' | 'url';
+  /** checkbox fields store 'true' or '' in the config map. */
+  type: 'text' | 'password' | 'url' | 'checkbox';
   placeholder?: string;
   /** Provider can't be activated until this field has a value. */
   required?: boolean;
+  /** Small caveat/help text rendered under the field. */
+  hint?: string;
 }
 
 export interface SpeechProviderInfo {

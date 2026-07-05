@@ -6,5 +6,5 @@ export { ScriptedProvider } from './providers/scripted.js';
 export { AnthropicProvider } from './providers/anthropic.js';
 export type { AnthropicProviderOptions } from './providers/anthropic.js';
 export { OpenAICompatProvider } from './providers/openaiCompat.js';
-export type { OpenAICompatOptions } from './providers/openaiCompat.js';
+export type { OpenAICompatOptions, ProbeResult } from './providers/openaiCompat.js';
 export { buildSystemPrompt, parseModelJson, FIRST_TURN_SEED } from './providers/prompt.js';

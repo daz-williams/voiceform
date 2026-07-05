@@ -51,7 +51,7 @@ export const contentCard =
 /** Sidebar nav button — active rides a white overlay, idle is muted. */
 export function navBtn(active: boolean): string {
   return cx(
-    'flex items-center gap-2.5 rounded-lg px-3 py-[9px] text-left font-normal transition-colors',
+    'flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-[9px] text-left font-normal transition-colors',
     active
       ? 'bg-white/10 text-white'
       : 'text-side-muted hover:bg-white/[0.06] hover:text-side-text',
@@ -117,7 +117,9 @@ export const descInput =
 
 /* ---- Fields editor ---- */
 export const fieldsEditor = 'flex flex-col items-start gap-2.5';
-export const fieldCard = cx(card, 'flex w-full flex-col gap-2');
+// Raised fill (not surface) so field cards read against the white card canvas.
+export const fieldCard =
+  'flex w-full flex-col gap-2 rounded-xl border border-line bg-surface-2 px-5 py-[18px]';
 export const fieldRow = 'flex flex-wrap items-center gap-2';
 
 /* ---- Settings ---- */

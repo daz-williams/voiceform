@@ -57,12 +57,15 @@
 }
 
 .dark {
-  --c-app: #0a121a;
-  --c-surface: #14171f;
-  --c-surface-2: #1c202a;
-  --c-body: #eceef4;
-  --c-muted: #9aa0b4;
-  --c-line: #262b38;
+  /* Dark mode stays in the same navy family as the sidebar: the canvas (and
+     therefore the menu) is identical in both themes, and the content card is
+     a deeper shade of the same hue rather than a clashing neutral gray. */
+  --c-app: #233241;
+  --c-surface: #17212c;
+  --c-surface-2: #1e2a37;
+  --c-body: #e9edf3;
+  --c-muted: #96a3b3;
+  --c-line: #2b3a4a;
   /* The light-mode navy accent would disappear on dark surfaces. */
   --c-accent: #6c5ce7;
 

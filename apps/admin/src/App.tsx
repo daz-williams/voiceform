@@ -155,7 +155,7 @@ export function App() {
           </button>
         </nav>
         <button className={ui.themeToggle} onClick={toggleTheme}>
-          {theme === 'dark' ? '☀' : '☾'}
+          <span className="w-5 text-center text-base">{theme === 'dark' ? '☀' : '☾'}</span>
           {theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
         <button
@@ -163,7 +163,8 @@ export function App() {
           title={me.email}
           onClick={() => api.authLogout().then(() => window.location.reload())}
         >
-          ⎋ Sign out{me.email ? ` (${me.role})` : ''}
+          <span className="w-5 text-center text-base">⎋</span>
+          Sign out{me.email ? ` (${me.role})` : ''}
         </button>
         <footer className={ui.sidebarFooter}>
           v0.1.0 · <a className={ui.sidebarFooterLink} href="https://github.com" target="_blank" rel="noreferrer">open source</a>

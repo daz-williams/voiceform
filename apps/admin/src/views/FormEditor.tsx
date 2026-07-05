@@ -320,7 +320,7 @@ function LogicEditor({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface-2 p-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
       <div className={ui.fieldRow}>
         <span className="text-xs font-semibold text-muted">Show this field</span>
         <select

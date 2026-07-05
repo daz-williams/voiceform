@@ -9,7 +9,8 @@ import { Themes } from './views/Themes.js';
 import { Customizer } from './views/Customizer.js';
 import { Plugins } from './views/Plugins.js';
 import { Analytics } from './views/Analytics.js';
-import { AuthGate } from './views/AuthGate.js';
+import { useAuth } from './views/AuthGate.js';
+import { Users } from './views/Users.js';
 import { api } from './api.js';
 import logo from './assets/images/logo-3.svg';
 import * as ui from './ui.js';
@@ -25,6 +26,7 @@ export type View =
   | { name: 'tts' }
   | { name: 'plugins' }
   | { name: 'analytics' }
+  | { name: 'users' }
   | { name: 'settings' };
 
 type Theme = 'light' | 'dark';
@@ -46,6 +48,7 @@ export function App() {
   const [view, setView] = useState<View>({ name: 'forms' });
   const [theme, toggleTheme] = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const me = useAuth();
 
   // Navigating always closes the mobile drawer; on desktop it's a no-op.
   function go(next: View) {
@@ -103,12 +106,22 @@ export function App() {
             ♪ Text to speech
           </button>
           <div className={ui.navSection}>System</div>
-          <button
-            className={ui.navBtn(view.name === 'plugins')}
-            onClick={() => go({ name: 'plugins' })}
-          >
-            ⬡ Plugins
-          </button>
+          {me.role === 'owner' && (
+            <>
+              <button
+                className={ui.navBtn(view.name === 'plugins')}
+                onClick={() => go({ name: 'plugins' })}
+              >
+                ⬡ Plugins
+              </button>
+              <button
+                className={ui.navBtn(view.name === 'users')}
+                onClick={() => go({ name: 'users' })}
+              >
+                ◈ Users
+              </button>
+            </>
+          )}
           <button
             className={ui.navBtn(view.name === 'settings')}
             onClick={() => go({ name: 'settings' })}
@@ -122,9 +135,10 @@ export function App() {
         </button>
         <button
           className={ui.themeToggle}
+          title={me.email}
           onClick={() => api.authLogout().then(() => window.location.reload())}
         >
-          ⎋ Sign out
+          ⎋ Sign out{me.email ? ` (${me.role})` : ''}
         </button>
         <footer className={ui.sidebarFooter}>
           v0.1.0 · <a className={ui.sidebarFooterLink} href="https://github.com" target="_blank" rel="noreferrer">open source</a>
@@ -159,6 +173,7 @@ export function App() {
             {view.name === 'stt' && <SpeechMarketplace kind="stt" />}
             {view.name === 'tts' && <SpeechMarketplace kind="tts" />}
             {view.name === 'plugins' && <Plugins />}
+            {view.name === 'users' && <Users />}
             {view.name === 'analytics' && <Analytics />}
             {view.name === 'settings' && <Settings />}
           </div>

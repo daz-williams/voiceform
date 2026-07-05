@@ -15,7 +15,7 @@ community can build the rest. This document is the map from where we are to that
 | Plugins            | Hooks (actions/filters) + plugin loader                | ✅ core shipped, 🗺 M5 ecosystem |
 | Plugin directory   | Marketplaces: LLM / STT / TTS / integrations / themes  | ✅ LLM+speech, 🗺 M4–M5 |
 | wp-admin           | Admin app at `/admin`                                  | ✅ shipped |
-| Users & roles      | Admin auth, roles                                      | 🗺 M6 |
+| Users & roles      | Admin auth, roles                                      | ✅ shipped |
 
 Legend: ✅ shipped · 🔨 in progress · 🗺 planned. Items marked **(good first issue)**
 are deliberately scoped for new contributors.
@@ -172,7 +172,7 @@ Everything WordPress needed to be trusted with production sites.
 - [x] **Admin authentication** — first-run setup creates an owner account; sessions;
       this unblocks putting `/admin` on the public internet *(highest priority in
       this milestone — currently recommended mitigation is Cloudflare Access)*
-- [ ] Roles: owner / editor / viewer
+- [x] Roles: owner / editor / viewer — Users admin page, per-role API enforcement, session revocation on role/password change
 - [x] Spam & abuse protection: per-IP rate limiting on all public endpoints,
       submission honeypot
 - [ ] Optional Turnstile / hCaptcha card
@@ -201,7 +201,7 @@ value-per-effort; this list is the working queue — items get checked here *and
 in their milestone section as they land.
 
 - [x] **P1 — Logo file upload** (M2): upload from the Customizer instead of pasting a URL
-- [ ] **P2 — User roles** (M6): owner / editor / viewer accounts and a Users admin page
+- [x] **P2 — User roles** (M6): owner / editor / viewer accounts and a Users admin page
 - [ ] **P3 — CRM cards + deploy buttons** (M4/M6): HubSpot, Pipedrive, Notion destinations; Render/Fly deploy configs
 - [ ] **P4 — True multi-page forms** (M3): one section per page with step navigation
 - [ ] **P5 — OpenAPI spec** (M6): machine-readable description of the frozen /api/v1 surface

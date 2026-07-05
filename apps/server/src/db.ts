@@ -11,6 +11,24 @@ import type {
   VoiceForm,
 } from '@voiceform/core';
 
+export interface UserRow {
+  id: string;
+  email: string;
+  role: string;
+  salt: string;
+  hash: string;
+  createdAt: string;
+}
+
+interface RawUser {
+  id: string;
+  email: string;
+  role: string;
+  salt: string;
+  hash: string;
+  created_at: string;
+}
+
 /**
  * Storage layer backed by Node's built-in SQLite — no native modules, no
  * external database, nothing to configure. The database file lives in
@@ -50,6 +68,14 @@ export class Store {
         data TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        role TEXT NOT NULL,
+        salt TEXT NOT NULL,
+        hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS events (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -185,6 +211,58 @@ export class Store {
   /** Forms currently linked to a theme — guards deletion in the API. */
   formsUsingTheme(themeId: string): VoiceForm[] {
     return this.listForms().filter((f) => f.themeId === themeId);
+  }
+
+  // ---- Users ----
+
+  createUser(user: { email: string; role: string; salt: string; hash: string }): UserRow {
+    const row: UserRow = {
+      id: randomUUID(),
+      ...user,
+      createdAt: new Date().toISOString(),
+    };
+    this.db
+      .prepare('INSERT INTO users (id, email, role, salt, hash, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(row.id, row.email, row.role, row.salt, row.hash, row.createdAt);
+    return row;
+  }
+
+  getUserByEmail(email: string): UserRow | undefined {
+    return this.rowToUser(
+      this.db.prepare('SELECT * FROM users WHERE email = ?').get(email) as unknown as RawUser | undefined
+    );
+  }
+
+  getUser(id: string): UserRow | undefined {
+    return this.rowToUser(
+      this.db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as RawUser | undefined
+    );
+  }
+
+  listUsers(): UserRow[] {
+    const rows = this.db.prepare('SELECT * FROM users ORDER BY created_at').all() as unknown as RawUser[];
+    return rows.map((r) => this.rowToUser(r)!);
+  }
+
+  updateUser(id: string, patch: Partial<Pick<UserRow, 'role' | 'salt' | 'hash'>>): void {
+    const existing = this.getUser(id);
+    if (!existing) return;
+    this.db
+      .prepare('UPDATE users SET role = ?, salt = ?, hash = ? WHERE id = ?')
+      .run(patch.role ?? existing.role, patch.salt ?? existing.salt, patch.hash ?? existing.hash, id);
+  }
+
+  deleteUser(id: string): void {
+    this.db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  }
+
+  countUsers(): number {
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n;
+  }
+
+  private rowToUser(r: RawUser | undefined): UserRow | undefined {
+    if (!r) return undefined;
+    return { id: r.id, email: r.email, role: r.role, salt: r.salt, hash: r.hash, createdAt: r.created_at };
   }
 
   // ---- Analytics events ----

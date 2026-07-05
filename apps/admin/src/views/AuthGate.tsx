@@ -1,7 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from '../api.js';
 import logo from '../assets/images/logo-3.svg';
 import * as ui from '../ui.js';
+
+export type CurrentUser = { email?: string; role: 'owner' | 'editor' | 'viewer' };
+
+const AuthContext = createContext<CurrentUser>({ role: 'owner' });
+
+/** The signed-in user's email and role, for role-aware UI. */
+export function useAuth(): CurrentUser {
+  return useContext(AuthContext);
+}
 
 /**
  * Wraps the whole admin. First run shows the owner-setup screen (the
@@ -9,6 +18,7 @@ import * as ui from '../ui.js';
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<'loading' | 'setup' | 'login' | 'in'>('loading');
+  const [user, setUser] = useState<CurrentUser>({ role: 'owner' });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -17,7 +27,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     api
       .authStatus()
-      .then((s) => setState(s.needsSetup ? 'setup' : s.authenticated ? 'in' : 'login'))
+      .then((s) => {
+        setUser({ email: s.email, role: (s.role as CurrentUser['role']) ?? 'owner' });
+        setState(s.needsSetup ? 'setup' : s.authenticated ? 'in' : 'login');
+      })
       .catch(() => setState('in')); // pre-auth servers (old API) just work
   }, []);
 
@@ -27,6 +40,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
     try {
       if (state === 'setup') await api.authSetup(email, password);
       else await api.authLogin(email, password);
+      const s = await api.authStatus();
+      setUser({ email: s.email, role: (s.role as CurrentUser['role']) ?? 'owner' });
       setState('in');
     } catch (e) {
       setError((e as Error).message);
@@ -36,7 +51,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (state === 'loading') return null;
-  if (state === 'in') return <>{children}</>;
+  if (state === 'in') return <AuthContext.Provider value={user}>{children}</AuthContext.Provider>;
 
   return (
     <div className="flex h-full items-center justify-center bg-app p-4">

@@ -1,51 +1,81 @@
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { Router, json, type NextFunction, type Request, type Response } from 'express';
-import type { Store } from './db.js';
+import type { Store, UserRow } from './db.js';
 
 /**
- * Admin authentication — the "install screen" of the WordPress model.
+ * Authentication & roles.
  *
- * First run: no owner exists, the admin SPA shows a setup screen and POSTs
- * /api/auth/setup to create the owner account (scrypt-hashed, no deps).
- * After that: session cookie (HttpOnly, SameSite=Lax), sessions persisted in
- * the database so restarts don't log everyone out.
+ * Accounts live in the `users` table. First run: the setup screen creates the
+ * owner. Owners can invite editors and viewers from Admin → Users:
+ *   - owner:  everything, including plugins, settings, and user management
+ *   - editor: forms, themes, destinations, submissions — no plugins/settings/users
+ *   - viewer: read-only
  *
- * The API middleware protects everything except what the public widget needs.
+ * Sessions are cookies whose tokens are stored hashed server-side along with
+ * the user they belong to; deleting or demoting a user revokes their sessions.
  */
+
+export type Role = 'owner' | 'editor' | 'viewer';
+const ROLES: Role[] = ['owner', 'editor', 'viewer'];
 
 const SESSION_COOKIE = 'vf_session';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-
-interface OwnerRecord {
-  email: string;
-  salt: string;
-  hash: string;
-  createdAt: string;
-}
+const SESSION_PREFIX = 'auth.session.';
 
 function hashPassword(password: string, salt: string): string {
   return scryptSync(password, salt, 64).toString('hex');
 }
 
-function getOwner(store: Store): OwnerRecord | undefined {
+function checkPassword(user: UserRow, password: string): boolean {
+  const expected = Buffer.from(user.hash, 'hex');
+  const actual = Buffer.from(hashPassword(password, user.salt), 'hex');
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+/** Pre-users-table installs kept the owner in a settings key — migrate once. */
+function migrateLegacyOwner(store: Store): void {
+  if (store.countUsers() > 0) return;
   const raw = store.getSetting('auth.owner');
-  if (!raw) return undefined;
+  if (!raw) return;
   try {
-    return JSON.parse(raw) as OwnerRecord;
+    const legacy = JSON.parse(raw) as { email: string; salt: string; hash: string };
+    store.createUser({ email: legacy.email, role: 'owner', salt: legacy.salt, hash: legacy.hash });
+    store.setSetting('auth.owner', '');
+    console.log(`  Migrated owner account ${legacy.email} into the users table`);
   } catch {
-    return undefined;
+    /* unreadable legacy record — setup will run again */
   }
+}
+
+function hasOwner(store: Store): boolean {
+  migrateLegacyOwner(store);
+  return store.countUsers() > 0;
 }
 
 /** Session tokens are stored hashed — a database leak can't be replayed. */
 function tokenKey(token: string): string {
-  return `auth.session.${createHash('sha256').update(token).digest('hex')}`;
+  return `${SESSION_PREFIX}${createHash('sha256').update(token).digest('hex')}`;
 }
 
-function createSession(store: Store): string {
+function createSession(store: Store, user: UserRow): string {
   const token = randomBytes(32).toString('hex');
-  store.setSetting(tokenKey(token), JSON.stringify({ expires: Date.now() + SESSION_TTL_MS }));
+  store.setSetting(
+    tokenKey(token),
+    JSON.stringify({ expires: Date.now() + SESSION_TTL_MS, userId: user.id, email: user.email, role: user.role })
+  );
   return token;
+}
+
+/** Kill every session belonging to a user (delete, demote, password change). */
+function revokeSessionsFor(store: Store, userId: string): void {
+  for (const [key, value] of Object.entries(store.allSettings())) {
+    if (!key.startsWith(SESSION_PREFIX) || !value) continue;
+    try {
+      if ((JSON.parse(value) as { userId?: string }).userId === userId) store.setSetting(key, '');
+    } catch {
+      store.setSetting(key, '');
+    }
+  }
 }
 
 function readCookie(req: Request, name: string): string | undefined {
@@ -58,20 +88,26 @@ function readCookie(req: Request, name: string): string | undefined {
   return undefined;
 }
 
-function isAuthenticated(store: Store, req: Request): boolean {
+interface SessionUser {
+  userId: string;
+  email: string;
+  role: Role;
+}
+
+function sessionUser(store: Store, req: Request): SessionUser | undefined {
   const token = readCookie(req, SESSION_COOKIE);
-  if (!token) return false;
+  if (!token) return undefined;
   const raw = store.getSetting(tokenKey(token));
-  if (!raw) return false;
+  if (!raw) return undefined;
   try {
-    const session = JSON.parse(raw) as { expires: number };
+    const session = JSON.parse(raw) as { expires: number } & SessionUser;
     if (session.expires < Date.now()) {
       store.setSetting(tokenKey(token), '');
-      return false;
+      return undefined;
     }
-    return true;
+    return { userId: session.userId, email: session.email, role: session.role };
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -94,6 +130,18 @@ const PUBLIC_PATTERNS: Array<{ method: string; pattern: RegExp }> = [
   { method: 'POST', pattern: /^\/tts$/ },
 ];
 
+/** What each role may do, beyond "viewer reads, owner does everything". */
+function roleAllows(user: SessionUser, req: Request): boolean {
+  if (user.role === 'owner') return true;
+  if (req.path.startsWith('/users')) return false; // owner-only
+  if (user.role === 'viewer') return req.method === 'GET';
+  // editor: everything except plugin management and instance settings
+  if (req.method !== 'GET' && (req.path.startsWith('/plugins') || req.path === '/settings')) {
+    return false;
+  }
+  return true;
+}
+
 export function createAuthMiddleware(store: Store) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith('/auth/')) return next();
@@ -103,9 +151,14 @@ export function createAuthMiddleware(store: Store) {
     if (isPublic) return next();
     // Until the owner account exists, leave the API open so setup (and first
     // exploration) works — matching WordPress's pre-install behaviour.
-    if (!getOwner(store)) return next();
-    if (isAuthenticated(store, req)) return next();
-    res.status(401).json({ error: 'Authentication required' });
+    if (!hasOwner(store)) return next();
+    const user = sessionUser(store, req);
+    if (!user) return res.status(401).json({ error: 'Authentication required' });
+    if (!roleAllows(user, req)) {
+      return res.status(403).json({ error: `Your role (${user.role}) cannot do that` });
+    }
+    (req as any).user = user;
+    next();
   };
 }
 
@@ -114,43 +167,41 @@ export function createAuthApi(store: Store): Router {
   router.use(json({ limit: '64kb' }));
 
   router.get('/auth/status', (req, res) => {
-    const owner = getOwner(store);
+    const needsSetup = !hasOwner(store);
+    const user = needsSetup ? undefined : sessionUser(store, req);
     res.json({
-      needsSetup: !owner,
-      authenticated: owner ? isAuthenticated(store, req) : true,
-      email: owner?.email,
+      needsSetup,
+      authenticated: needsSetup ? true : Boolean(user),
+      email: user?.email,
+      role: needsSetup ? 'owner' : user?.role,
     });
   });
 
   router.post('/auth/setup', (req, res) => {
-    if (getOwner(store)) return res.status(409).json({ error: 'Owner account already exists' });
-    const email = String(req.body?.email ?? '').trim().toLowerCase();
-    const password = String(req.body?.password ?? '');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address' });
-    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    if (hasOwner(store)) return res.status(409).json({ error: 'Owner account already exists' });
+    const parsed = parseCredentials(req.body);
+    if ('error' in parsed) return res.status(400).json({ error: parsed.error });
     const salt = randomBytes(16).toString('hex');
-    const owner: OwnerRecord = {
-      email,
+    const user = store.createUser({
+      email: parsed.email,
+      role: 'owner',
       salt,
-      hash: hashPassword(password, salt),
-      createdAt: new Date().toISOString(),
-    };
-    store.setSetting('auth.owner', JSON.stringify(owner));
-    setSessionCookie(req, res, createSession(store));
-    res.status(201).json({ ok: true, email });
+      hash: hashPassword(parsed.password, salt),
+    });
+    setSessionCookie(req, res, createSession(store, user));
+    res.status(201).json({ ok: true, email: user.email, role: user.role });
   });
 
   router.post('/auth/login', (req, res) => {
-    const owner = getOwner(store);
-    if (!owner) return res.status(400).json({ error: 'No account yet — set one up first' });
+    if (!hasOwner(store)) return res.status(400).json({ error: 'No account yet — set one up first' });
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '');
-    const expected = Buffer.from(owner.hash, 'hex');
-    const actual = Buffer.from(hashPassword(password, owner.salt), 'hex');
-    const valid = email === owner.email && expected.length === actual.length && timingSafeEqual(expected, actual);
-    if (!valid) return res.status(401).json({ error: 'Wrong email or password' });
-    setSessionCookie(req, res, createSession(store));
-    res.json({ ok: true, email });
+    const user = store.getUserByEmail(email);
+    if (!user || !checkPassword(user, password)) {
+      return res.status(401).json({ error: 'Wrong email or password' });
+    }
+    setSessionCookie(req, res, createSession(store, user));
+    res.json({ ok: true, email: user.email, role: user.role });
   });
 
   router.post('/auth/logout', (req, res) => {
@@ -161,4 +212,87 @@ export function createAuthApi(store: Store): Router {
   });
 
   return router;
+}
+
+/**
+ * User management. Mounted AFTER the auth middleware (which restricts /users
+ * to owners) — never on the pre-auth router.
+ */
+export function createUsersApi(store: Store): Router {
+  const router = Router();
+  router.use(json({ limit: '64kb' }));
+
+  router.get('/users', (_req, res) => {
+    res.json(store.listUsers().map(({ salt, hash, ...safe }) => safe));
+  });
+
+  router.post('/users', (req, res) => {
+    const parsed = parseCredentials(req.body);
+    if ('error' in parsed) return res.status(400).json({ error: parsed.error });
+    const role = String(req.body?.role ?? 'editor') as Role;
+    if (!ROLES.includes(role)) return res.status(400).json({ error: 'Role must be owner, editor, or viewer' });
+    if (store.getUserByEmail(parsed.email)) return res.status(409).json({ error: 'That email already has an account' });
+    const salt = randomBytes(16).toString('hex');
+    const user = store.createUser({
+      email: parsed.email,
+      role,
+      salt,
+      hash: hashPassword(parsed.password, salt),
+    });
+    const { salt: _s, hash: _h, ...safe } = user;
+    res.status(201).json(safe);
+  });
+
+  router.put('/users/:id', (req, res) => {
+    const user = store.getUser(req.params.id);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    const patch: { role?: Role; salt?: string; hash?: string } = {};
+    if (req.body?.role) {
+      const role = String(req.body.role) as Role;
+      if (!ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role' });
+      if (user.role === 'owner' && role !== 'owner' && countOwners(store) === 1) {
+        return res.status(400).json({ error: 'Cannot demote the last owner' });
+      }
+      patch.role = role;
+    }
+    if (req.body?.password) {
+      const password = String(req.body.password);
+      if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+      patch.salt = randomBytes(16).toString('hex');
+      patch.hash = hashPassword(password, patch.salt);
+    }
+    store.updateUser(user.id, patch);
+    if (patch.role || patch.hash) revokeSessionsFor(store, user.id);
+    const updated = store.getUser(user.id)!;
+    const { salt, hash, ...safe } = updated;
+    res.json(safe);
+  });
+
+  router.delete('/users/:id', (req, res) => {
+    const user = store.getUser(req.params.id);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (user.role === 'owner' && countOwners(store) === 1) {
+      return res.status(400).json({ error: 'Cannot delete the last owner' });
+    }
+    if ((req as any).user?.userId === user.id) {
+      return res.status(400).json({ error: 'You cannot delete your own account while signed in' });
+    }
+    store.deleteUser(user.id);
+    revokeSessionsFor(store, user.id);
+    res.status(204).end();
+  });
+
+  return router;
+}
+
+function countOwners(store: Store): number {
+  return store.listUsers().filter((u) => u.role === 'owner').length;
+}
+
+function parseCredentials(body: any): { email: string; password: string } | { error: string } {
+  const email = String(body?.email ?? '').trim().toLowerCase();
+  const password = String(body?.password ?? '');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'Enter a valid email address' };
+  if (password.length < 8) return { error: 'Password must be at least 8 characters' };
+  return { email, password };
 }

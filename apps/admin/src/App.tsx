@@ -5,6 +5,8 @@ import { Submissions } from './views/Submissions.js';
 import { Settings } from './views/Settings.js';
 import { SpeechMarketplace } from './views/SpeechMarketplace.js';
 import { LlmSettings } from './views/LlmSettings.js';
+import { Themes } from './views/Themes.js';
+import { Customizer } from './views/Customizer.js';
 import logo from './assets/images/logo-3.svg';
 import * as ui from './ui.js';
 
@@ -12,6 +14,8 @@ export type View =
   | { name: 'forms' }
   | { name: 'editor'; formId: string }
   | { name: 'submissions'; formId: string }
+  | { name: 'themes' }
+  | { name: 'customizer'; themeId: string }
   | { name: 'llm' }
   | { name: 'stt' }
   | { name: 'tts' }
@@ -58,6 +62,13 @@ export function App() {
             onClick={() => go({ name: 'forms' })}
           >
             ▤ Forms
+          </button>
+          <div className={ui.navSection}>Design</div>
+          <button
+            className={ui.navBtn(['themes', 'customizer'].includes(view.name))}
+            onClick={() => go({ name: 'themes' })}
+          >
+            ◧ Themes
           </button>
           <div className={ui.navSection}>AI Model</div>
           <button
@@ -115,6 +126,10 @@ export function App() {
             )}
             {view.name === 'submissions' && (
               <Submissions formId={view.formId} onNavigate={go} />
+            )}
+            {view.name === 'themes' && <Themes onNavigate={go} />}
+            {view.name === 'customizer' && (
+              <Customizer key={view.themeId} themeId={view.themeId} onNavigate={go} />
             )}
             {view.name === 'llm' && <LlmSettings />}
             {view.name === 'stt' && <SpeechMarketplace kind="stt" />}

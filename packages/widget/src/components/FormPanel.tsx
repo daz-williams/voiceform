@@ -1,7 +1,8 @@
-import type { FormField, VoiceForm } from '@voiceform/core';
+import type { FormField, FormTheme, VoiceForm } from '@voiceform/core';
 
 interface Props {
   form: VoiceForm;
+  tokens: FormTheme;
   values: Record<string, unknown>;
   recentFields: Set<string>;
   done: boolean;
@@ -14,7 +15,7 @@ interface Props {
  * fill in (with a glow) as the AI extracts answers, and remain directly
  * editable — the visitor is always in control of the final values.
  */
-export function FormPanel({ form, values, recentFields, done, onEdit, onSubmit }: Props) {
+export function FormPanel({ form, tokens, values, recentFields, done, onEdit, onSubmit }: Props) {
   const requiredFilled = form.fields
     .filter((f) => f.required)
     .every((f) => {
@@ -24,8 +25,15 @@ export function FormPanel({ form, values, recentFields, done, onEdit, onSubmit }
 
   return (
     <div className="vf-form-panel">
-      <header className="vf-form-header">
-        {form.theme.logoUrl && <img src={form.theme.logoUrl} alt="" className="vf-logo" />}
+      <header className={`vf-form-header ${tokens.logoPosition === 'center' ? 'vf-header-center' : ''}`}>
+        {tokens.logoUrl && (
+          <img
+            src={tokens.logoUrl}
+            alt=""
+            className="vf-logo"
+            style={tokens.logoSize ? { height: tokens.logoSize } : undefined}
+          />
+        )}
         <h1>{form.name}</h1>
         {form.description && <p>{form.description}</p>}
       </header>
@@ -50,6 +58,11 @@ export function FormPanel({ form, values, recentFields, done, onEdit, onSubmit }
           <button className="vf-submit" disabled={!requiredFilled} onClick={onSubmit}>
             Submit
           </button>
+        )}
+        {tokens.poweredBy !== false && (
+          <p className="vf-powered">
+            Powered by <a href="https://github.com" target="_blank" rel="noreferrer">Voiceform</a>
+          </p>
         )}
       </footer>
     </div>

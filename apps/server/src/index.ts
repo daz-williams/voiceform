@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { hooks } from '@voiceform/core';
 import { Store } from './db.js';
 import { createApi } from './api.js';
-import { seedDemoForm } from './seed.js';
+import { seedDefaultTheme, seedDemoForm } from './seed.js';
 import { loadPlugins, registerBuiltinDestinations } from './plugins.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -16,6 +16,7 @@ const DATA_DIR = process.env.VOICEFORM_DATA_DIR || path.join(repoRoot, 'data');
 
 const store = new Store(DATA_DIR);
 seedDemoForm(store);
+await seedDefaultTheme(store);
 
 const app = express();
 

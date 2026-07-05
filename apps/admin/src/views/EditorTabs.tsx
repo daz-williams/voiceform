@@ -1,6 +1,76 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormSettings, FormTheme, VoiceForm } from '@voiceform/core';
+import { api, type ThemesIndex } from '../api.js';
+import type { View } from '../App.js';
 import * as ui from '../ui.js';
+
+/**
+ * Appearance tab, WordPress edition: pick a first-class theme (edited in the
+ * Customizer), or detach and use one-off embedded styling. The legacy color
+ * controls only appear for detached forms.
+ */
+export function ThemeTab({
+  form,
+  onChange,
+  onNavigate,
+}: {
+  form: VoiceForm;
+  onChange: (patch: Partial<VoiceForm>) => void;
+  onNavigate: (v: View) => void;
+}) {
+  const [index, setIndex] = useState<ThemesIndex | null>(null);
+
+  useEffect(() => {
+    api.listThemes().then(setIndex).catch(() => setIndex({ themes: [], starters: [], defaultThemeId: null }));
+  }, []);
+
+  const linked = index?.themes.find((t) => t.id === form.themeId);
+
+  return (
+    <div className={ui.settingsGrid}>
+      <div className={ui.card}>
+        <h3 className={ui.cardTitle}>Theme</h3>
+        <p className={ui.muted}>
+          Themes carry the whole look — colors, fonts, layout, and the AI panel — and are
+          shared across forms. Edit them in the Customizer.
+        </p>
+        <div className={ui.settingRow}>
+          <label className={ui.settingLabel}>This form uses</label>
+          <select
+            className={ui.field}
+            value={form.themeId ?? ''}
+            // null (not undefined) so the unlink survives JSON serialisation.
+            onChange={(e) => onChange({ themeId: (e.target.value || null) as any })}
+          >
+            <option value="">Custom (this form only)</option>
+            {(index?.themes ?? []).map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}{index?.defaultThemeId === t.id ? ' (default)' : ''}
+              </option>
+            ))}
+          </select>
+          {linked && (
+            <button
+              className={ui.cx(ui.btn, ui.btnSmall)}
+              onClick={() => onNavigate({ name: 'customizer', themeId: linked.id })}
+            >
+              Open in Customizer →
+            </button>
+          )}
+        </div>
+        {linked && (
+          <p className={ui.muted}>
+            Changes made in the Customizer apply to every form using “{linked.name}”.
+          </p>
+        )}
+      </div>
+
+      {!form.themeId && (
+        <AppearanceTab theme={form.theme} onChange={(theme) => onChange({ theme })} />
+      )}
+    </div>
+  );
+}
 
 /** Theme presets — Voiceform's answer to WordPress themes, v0.1 edition. */
 const PRESETS: Record<string, Partial<FormTheme>> = {

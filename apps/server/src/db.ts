@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import type { ChatMessage, Submission, VoiceForm } from '@voiceform/core';
+import type { ChatMessage, Submission, Theme, VoiceForm } from '@voiceform/core';
 
 /**
  * Storage layer backed by Node's built-in SQLite — no native modules, no
@@ -35,6 +35,12 @@ export class Store {
       CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS themes (
+        id TEXT PRIMARY KEY,
+        data TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
       );
     `);
   }
@@ -109,6 +115,53 @@ export class Store {
       .prepare('SELECT COUNT(*) AS n FROM submissions WHERE form_id = ?')
       .get(formId) as { n: number };
     return row.n;
+  }
+
+  // ---- Themes ----
+
+  listThemes(): Theme[] {
+    const rows = this.db
+      .prepare('SELECT data FROM themes ORDER BY updated_at DESC')
+      .all() as Array<{ data: string }>;
+    return rows.map((r) => JSON.parse(r.data));
+  }
+
+  getTheme(id: string): Theme | undefined {
+    const row = this.db.prepare('SELECT data FROM themes WHERE id = ?').get(id) as
+      | { data: string }
+      | undefined;
+    return row ? JSON.parse(row.data) : undefined;
+  }
+
+  saveTheme(theme: Theme): Theme {
+    const now = new Date().toISOString();
+    const existing = this.getTheme(theme.id);
+    const record: Theme = {
+      ...theme,
+      createdAt: existing?.createdAt ?? theme.createdAt ?? now,
+      updatedAt: now,
+    };
+    this.db
+      .prepare(
+        `INSERT INTO themes (id, data, created_at, updated_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`
+      )
+      .run(record.id, JSON.stringify(record), record.createdAt, record.updatedAt);
+    return record;
+  }
+
+  deleteTheme(id: string): void {
+    this.db.prepare('DELETE FROM themes WHERE id = ?').run(id);
+  }
+
+  countThemes(): number {
+    const row = this.db.prepare('SELECT COUNT(*) AS n FROM themes').get() as { n: number };
+    return row.n;
+  }
+
+  /** Forms currently linked to a theme — guards deletion in the API. */
+  formsUsingTheme(themeId: string): VoiceForm[] {
+    return this.listForms().filter((f) => f.themeId === themeId);
   }
 
   // ---- Settings ----

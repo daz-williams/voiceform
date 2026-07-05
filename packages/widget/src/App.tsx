@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ChatMessage, ConverseResult, PublicSpeechConfig, VoiceForm } from '@voiceform/core';
+import {
+  resolvePresentation,
+  type ChatMessage,
+  type ConverseResult,
+  type Presentation,
+  type PublicSpeechConfig,
+  type VoiceForm,
+} from '@voiceform/core';
 import { FormPanel } from './components/FormPanel.js';
 import { VoicePanel } from './components/VoicePanel.js';
 import { ChatPanel } from './components/ChatPanel.js';
@@ -38,6 +45,22 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
   const [interim, setInterim] = useState('');
   const [recentFields, setRecentFields] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
+  // Floating-chat launcher + fullscreen-chat "view answers" overlay.
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [answersOpen, setAnswersOpen] = useState(false);
+  // The admin Customizer drives the widget live via postMessage — overrides
+  // the saved presentation without touching the conversation.
+  const [preview, setPreview] = useState<Presentation | null>(null);
+
+  useEffect(() => {
+    function onMessage(e: MessageEvent) {
+      if (e.data && e.data.type === 'voiceform:preview' && e.data.presentation) {
+        setPreview(e.data.presentation as Presentation);
+      }
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
 
   const messagesRef = useRef<ChatMessage[]>([]);
   const valuesRef = useRef<Record<string, unknown>>({});
@@ -256,66 +279,134 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
   }
   if (!form) return null;
 
-  const theme = form.theme;
+  const pres = preview ?? form.presentation ?? resolvePresentation(form);
+  const { tokens, layout, aiPanel } = pres;
   const style = {
-    '--vf-primary': theme.primaryColor,
-    '--vf-bg': theme.backgroundColor,
-    '--vf-surface': theme.surfaceColor,
-    '--vf-text': theme.textColor,
-    '--vf-radius': theme.borderRadius,
-    fontFamily: theme.fontFamily,
+    '--vf-primary': tokens.primaryColor,
+    '--vf-bg': tokens.backgroundColor,
+    '--vf-surface': tokens.surfaceColor,
+    '--vf-text': tokens.textColor,
+    '--vf-radius': tokens.borderRadius,
+    '--vf-muted': tokens.mutedColor ?? 'color-mix(in srgb, ' + tokens.textColor + ' 60%, transparent)',
+    '--vf-error': tokens.errorColor ?? '#ff7675',
+    '--vf-success': tokens.successColor ?? '#55efc4',
+    '--vf-orb-size': `${aiPanel.orbSize}px`,
+    fontFamily: tokens.fontFamily,
+    fontSize: tokens.fontSize,
   } as React.CSSProperties;
 
   const allowVoice = form.settings.inputMode !== 'chat' && voiceAvailable();
   const allowChat = form.settings.inputMode !== 'voice' || !voiceAvailable();
+  const floating = layout.mode === 'floating-chat';
+  const fullscreenChat = layout.mode === 'fullscreen-chat';
+
+  const shellClass = [
+    'vf-shell',
+    `vf-layout-${layout.mode}`,
+    `vf-mobile-${layout.mobile}`,
+    tokens.spacing ? `vf-spacing-${tokens.spacing}` : '',
+    tokens.shadow ? `vf-shadow-${tokens.shadow}` : '',
+    fullPage ? 'vf-fullpage' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const assistant = (
+    <div className="vf-assistant">
+      {aiPanel.assistantName && <div className="vf-assistant-name">{aiPanel.assistantName}</div>}
+      {(allowVoice && allowChat) && (
+        <div className="vf-mode-toggle" role="tablist">
+          <button
+            className={mode === 'voice' ? 'vf-active' : ''}
+            onClick={() => switchMode('voice')}
+          >
+            ● Voice
+          </button>
+          <button
+            className={mode === 'chat' ? 'vf-active' : ''}
+            onClick={() => switchMode('chat')}
+          >
+            ✎ Chat
+          </button>
+        </div>
+      )}
+      {mode === 'voice' ? (
+        <VoicePanel
+          status={status}
+          messages={messages}
+          interim={interim}
+          error={error}
+          panel={aiPanel}
+          onStart={handleStart}
+          onMicTap={handleMicTap}
+        />
+      ) : (
+        <ChatPanel
+          status={status}
+          messages={messages}
+          error={error}
+          onSend={(text) => handleUserInput(form, text)}
+          onStart={handleStart}
+          started={messages.length > 0}
+        />
+      )}
+    </div>
+  );
+
+  const formPanel = (
+    <FormPanel
+      form={form}
+      tokens={tokens}
+      values={values}
+      recentFields={recentFields}
+      done={status === 'done'}
+      onEdit={handleFieldEdit}
+      onSubmit={handleManualSubmit}
+    />
+  );
 
   return (
-    <div className={`vf-shell ${fullPage ? 'vf-fullpage' : ''}`} style={style}>
-      <FormPanel
-        form={form}
-        values={values}
-        recentFields={recentFields}
-        done={status === 'done'}
-        onEdit={handleFieldEdit}
-        onSubmit={handleManualSubmit}
-      />
-      <div className="vf-assistant">
-        {(allowVoice && allowChat) && (
-          <div className="vf-mode-toggle" role="tablist">
-            <button
-              className={mode === 'voice' ? 'vf-active' : ''}
-              onClick={() => switchMode('voice')}
-            >
-              ● Voice
-            </button>
-            <button
-              className={mode === 'chat' ? 'vf-active' : ''}
-              onClick={() => switchMode('chat')}
-            >
-              ✎ Chat
-            </button>
-          </div>
-        )}
-        {mode === 'voice' ? (
-          <VoicePanel
-            status={status}
-            messages={messages}
-            interim={interim}
-            error={error}
-            onStart={handleStart}
-            onMicTap={handleMicTap}
-          />
-        ) : (
-          <ChatPanel
-            status={status}
-            messages={messages}
-            error={error}
-            onSend={(text) => handleUserInput(form, text)}
-            onStart={handleStart}
-            started={messages.length > 0}
-          />
-        )}
-      </div>
+    <div className={shellClass} style={style}>
+      {pres.customCss && <style>{pres.customCss}</style>}
+
+      {fullscreenChat ? (
+        <>
+          {assistant}
+          <button className="vf-answers-toggle" onClick={() => setAnswersOpen((o) => !o)}>
+            {answersOpen ? '✕ Close' : '☰ Your answers'}
+          </button>
+          {answersOpen && <div className="vf-answers-overlay">{formPanel}</div>}
+        </>
+      ) : floating ? (
+        <>
+          {formPanel}
+          {panelOpen && <div className="vf-float-panel">{assistant}</div>}
+          <button
+            className={`vf-float-launcher ${panelOpen ? 'vf-float-open' : ''}`}
+            aria-label={panelOpen ? 'Close assistant' : 'Open assistant'}
+            onClick={() => setPanelOpen((o) => !o)}
+          >
+            {panelOpen ? '✕' : '●'}
+          </button>
+        </>
+      ) : (
+        <>
+          {formPanel}
+          {assistant}
+          {layout.mobile === 'bubble' && (
+            <>
+              {panelOpen && <div className="vf-float-panel vf-mobile-only">{assistant}</div>}
+              <button
+                className={`vf-float-launcher vf-mobile-only ${panelOpen ? 'vf-float-open' : ''}`}
+                aria-label={panelOpen ? 'Close assistant' : 'Open assistant'}
+                onClick={() => setPanelOpen((o) => !o)}
+              >
+                {panelOpen ? '✕' : '●'}
+              </button>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

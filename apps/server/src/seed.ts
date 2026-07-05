@@ -1,5 +1,22 @@
 import { DEFAULT_SETTINGS, DEFAULT_THEME, type VoiceForm } from '@voiceform/core';
 import type { Store } from './db.js';
+import { normalizeTheme } from './themes/routes.js';
+import { starterThemes } from './themes/starters.js';
+
+/**
+ * First run: copy the Midnight starter into the database as the instance's
+ * default theme, so a fresh install has a real, editable theme from minute one.
+ */
+export async function seedDefaultTheme(store: Store): Promise<void> {
+  if (store.countThemes() > 0) return;
+  const midnight = (await starterThemes()).find((s) => s.id === 'starter-midnight');
+  if (!midnight) return;
+  const theme = store.saveTheme(normalizeTheme({ ...midnight, id: 'midnight' }));
+  store.setSetting('themes.default', theme.id);
+  const demo = store.getForm('demo-contact');
+  if (demo && !demo.themeId) store.saveForm({ ...demo, themeId: theme.id });
+  console.log('  Seeded default theme: "Midnight" (midnight)');
+}
 
 /**
  * "Hello Dolly" for Voiceform: a demo form created on first run so a fresh

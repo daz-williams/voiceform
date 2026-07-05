@@ -1,4 +1,12 @@
-import type { LlmProviderInfo, SpeechProviderInfo, Submission, VoiceForm } from '@voiceform/core';
+import type { LlmProviderInfo, SpeechProviderInfo, Submission, Theme, VoiceForm } from '@voiceform/core';
+
+export type StarterTheme = Omit<Theme, 'createdAt' | 'updatedAt'>;
+
+export type ThemesIndex = {
+  themes: Theme[];
+  starters: StarterTheme[];
+  defaultThemeId: string | null;
+};
 
 export type FormWithCount = VoiceForm & { submissionCount?: number };
 
@@ -63,6 +71,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ provider, config }),
     }),
+  listThemes: () => request<ThemesIndex>('/themes'),
+  getTheme: (id: string) => request<Theme>(`/themes/${encodeURIComponent(id)}`),
+  createTheme: (data: Partial<Theme> & { from?: string }) =>
+    request<Theme>('/themes', { method: 'POST', body: JSON.stringify(data) }),
+  updateTheme: (id: string, data: Partial<Theme>) =>
+    request<Theme>(`/themes/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  deleteTheme: (id: string) =>
+    request<void>(`/themes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  setDefaultTheme: (id: string) =>
+    request<{ ok: boolean }>(`/themes/${encodeURIComponent(id)}/default`, { method: 'PUT' }),
+  importTheme: (data: unknown) =>
+    request<Theme>('/themes/import', { method: 'POST', body: JSON.stringify(data) }),
   getSettings: () => request<Record<string, string | boolean>>('/settings'),
   saveSettings: (settings: Record<string, string>) =>
     request<{ ok: boolean }>('/settings', { method: 'PUT', body: JSON.stringify(settings) }),

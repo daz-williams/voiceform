@@ -55,49 +55,50 @@ Right now a theme is a JSON blob embedded in each form. WordPress got this right
 **one theme, many posts**. You should be able to finish your brand's theme once and
 reuse it across every form you build.
 
-- [ ] `Theme` entity in core + database: `{ id, name, tokens, layout, aiPanel }` with
+- [x] `Theme` entity in core + database: `{ id, name, tokens, layout, aiPanel }` with
       its own CRUD API (`/api/themes`)
-- [ ] Forms reference a theme by id (`form.themeId`), with optional per-form
+- [x] Forms reference a theme by id (`form.themeId`), with optional per-form
       overrides; keep the embedded-theme path working for backwards compatibility
-- [ ] **Themes** section in the admin sidebar: list, create, duplicate, delete,
+- [x] **Themes** section in the admin sidebar: list, create, duplicate, delete,
       set instance default
-- [ ] Theme export/import as a single JSON file — the "theme zip" of Voiceform
+- [x] Theme export/import as a single JSON file — the "theme zip" of Voiceform
       **(good first issue)**
-- [ ] 5–6 polished starter themes shipped in core (light, dark, glassmorphic,
+- [x] 5–6 polished starter themes shipped in core (light, dark, glassmorphic,
       brutalist, corporate, playful) **(good first issue)**
-- [ ] `themes.registry` filter so plugins can register themes
+- [x] `themes.registry` filter so plugins can register themes
 
 ## M2 — The Customizer (advanced theme builder)
 
 A WordPress-Customizer-style editor: controls on the left, **live preview of a real
 form on the right**, every change reflected instantly, nothing saved until "Publish".
 
-- [ ] Customizer shell: control sidebar + live preview iframe of the widget,
+- [x] Customizer shell: control sidebar + live preview iframe of the widget,
       draft/publish flow, undo
 - [ ] **Layout control** — how form and AI panel share the screen:
-  - [ ] 50/50 horizontal (current default)
-  - [ ] 50/50 vertical (form above, AI below)
-  - [ ] 75/25 form-dominant and 25/75 AI-dominant
-  - [ ] 100% form with the AI as a floating chatbox (Intercom-style bubble)
-  - [ ] Fullscreen conversational mode (Typeform-style, one question at a time)
-  - [ ] Mobile behaviour per layout (stack, sheet, or bubble)
-- [ ] **Typography**: font family (system + bundled open-source fonts), base size,
-      scale, heading/label weights
-- [ ] **Colors**: full token palette (primary, backgrounds, surfaces, text, muted,
+  - [x] 50/50 horizontal (current default)
+  - [x] 50/50 vertical (form above, AI below)
+  - [x] 75/25 form-dominant and 25/75 AI-dominant
+  - [x] 100% form with the AI as a floating chatbox (Intercom-style bubble)
+  - [x] Fullscreen conversational mode (Typeform-style, one question at a time)
+  - [x] Mobile behaviour per layout (stack, sheet, or bubble)
+- [x] **Typography**: font family picker + custom stack, base size slider
+- [ ] Typography extras: bundled open-source fonts, type scale, heading/label weights
+- [x] **Colors**: full token palette (primary, backgrounds, surfaces, text, muted,
       error, success), light/dark variants, contrast warnings
-- [ ] **Sizes & shape**: border radius, spacing density, input size, shadow depth
-- [ ] **Logo & branding**: upload (not just URL), position, size, optional
-      "Powered by Voiceform" toggle
+- [x] **Sizes & shape**: border radius, spacing density, input size, shadow depth
+- [x] **Logo & branding**: logo URL, position, size, "Powered by Voiceform" toggle
+- [ ] Logo file upload (not just URL)
 - [ ] **AI panel section** (mechanic #3 lives here):
-  - [ ] Orb on/off
-  - [ ] Orb style gallery: pulse, waveform, particle, ring, custom color/gradient —
-        orb styles are pluggable via an `orb.styles` filter **(good first issue)**
-  - [ ] Orb size and idle/listening/speaking animations
-  - [ ] Session chat history on/off (transcript visible vs. voice-only)
-  - [ ] Assistant name and avatar
-  - [ ] Caption mode (show spoken replies as text for accessibility)
-- [ ] Custom CSS escape hatch (the `style.css` of a Voiceform theme)
-- [ ] Every control writes to the same theme JSON — hand-editable, diffable,
+  - [x] Orb on/off
+  - [x] Orb style gallery: pulse, ring, wave, minimal (custom styles via theme CSS)
+  - [ ] Pluggable orb styles via an `orb.styles` filter **(good first issue)**
+  - [x] Orb size and idle/listening/speaking animations
+  - [x] Session chat history on/off (transcript visible vs. voice-only)
+  - [x] Assistant name
+  - [ ] Assistant avatar image
+  - [x] Caption mode (show spoken replies as text for accessibility)
+- [x] Custom CSS escape hatch (the `style.css` of a Voiceform theme)
+- [x] Every control writes to the same theme JSON — hand-editable, diffable,
       version-controllable
 
 ## M3 — Advanced form builder (separate from the theme builder)

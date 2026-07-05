@@ -39,6 +39,83 @@ export interface FormTheme {
   logoUrl?: string;
   /** Name of an installed theme preset this was derived from. */
   preset?: string;
+  /** Base font size, e.g. "14px". */
+  fontSize?: string;
+  /** Vertical rhythm of the form panel. */
+  spacing?: 'compact' | 'cozy' | 'spacious';
+  /** Depth of the widget's drop shadow. */
+  shadow?: 'none' | 'soft' | 'strong';
+  mutedColor?: string;
+  errorColor?: string;
+  successColor?: string;
+  /** Where the logo sits in the form header. */
+  logoPosition?: 'left' | 'center';
+  /** Logo height, e.g. "36px". */
+  logoSize?: string;
+  /** Show the "Powered by Voiceform" note. */
+  poweredBy?: boolean;
+}
+
+/** How the form and the AI assistant share the screen. */
+export type LayoutMode =
+  | 'split-horizontal' // 50/50, form left, assistant right (the classic)
+  | 'split-vertical' // form above, assistant below
+  | 'form-dominant' // 75/25
+  | 'assistant-dominant' // 25/75
+  | 'floating-chat' // 100% form; assistant is a floating launcher bubble
+  | 'fullscreen-chat'; // assistant fills the widget; form appears as a summary
+
+export interface ThemeLayout {
+  mode: LayoutMode;
+  /** How the widget behaves on small screens. */
+  mobile: 'stack' | 'bubble';
+}
+
+/** Appearance and behaviour of the assistant panel. */
+export interface AiPanelSettings {
+  /** Show the animated voice orb. */
+  orb: boolean;
+  /** Visual style of the orb. Plugins can add styles via the widget CSS. */
+  orbStyle: 'pulse' | 'ring' | 'wave' | 'minimal';
+  /** Orb diameter in px. */
+  orbSize: number;
+  /** Show the running transcript of the current session in voice mode. */
+  showTranscript: boolean;
+  /** Show the assistant's spoken replies as text captions. */
+  captions: boolean;
+  /** Display name for the assistant (shown above the panel when set). */
+  assistantName?: string;
+}
+
+/**
+ * A first-class, reusable theme — WordPress-style: one theme, many forms.
+ * `tokens` carries the design tokens (colors, type, shape); `layout` and
+ * `aiPanel` carry structural presentation. The whole document is plain JSON:
+ * exportable, diffable, and hand-editable.
+ */
+export interface Theme {
+  id: string;
+  name: string;
+  description?: string;
+  tokens: FormTheme;
+  layout: ThemeLayout;
+  aiPanel: AiPanelSettings;
+  /** Escape hatch: raw CSS injected into the widget, scoped by .vf- prefixes. */
+  customCss?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Everything the widget needs to render — the server resolves the form's
+ * linked theme (plus per-form overrides) into this and attaches it to the
+ * public form payload, so the widget never joins forms to themes itself.
+ */
+export interface Presentation {
+  tokens: FormTheme;
+  layout: ThemeLayout;
+  aiPanel: AiPanelSettings;
+  customCss?: string;
 }
 
 export type InputMode = 'voice' | 'chat' | 'both';
@@ -65,8 +142,18 @@ export interface VoiceForm {
   name: string;
   description?: string;
   fields: FormField[];
+  /**
+   * Legacy embedded tokens — used only when `themeId` is unset. New forms
+   * should link a first-class Theme instead.
+   */
   theme: FormTheme;
+  /** Link to a first-class Theme. The theme wins over the embedded `theme`. */
+  themeId?: string;
+  /** Per-form tweaks layered on top of the linked theme. */
+  themeOverrides?: Partial<Presentation> & { tokens?: Partial<FormTheme> };
   settings: FormSettings;
+  /** Resolved presentation, attached by the server on public reads. */
+  presentation?: Presentation;
   createdAt: string;
   updatedAt: string;
 }
@@ -116,6 +203,47 @@ export const DEFAULT_THEME: FormTheme = {
   fontFamily: "'Inter', system-ui, sans-serif",
   borderRadius: '14px',
 };
+
+export const DEFAULT_LAYOUT: ThemeLayout = {
+  mode: 'split-horizontal',
+  mobile: 'stack',
+};
+
+export const DEFAULT_AI_PANEL: AiPanelSettings = {
+  orb: true,
+  orbStyle: 'pulse',
+  orbSize: 180,
+  showTranscript: false,
+  captions: true,
+};
+
+/**
+ * Resolve what the widget should render for a form: linked theme when present,
+ * legacy embedded tokens otherwise, per-form overrides layered on top.
+ * Pure so the server and any host app can share it.
+ */
+export function resolvePresentation(form: VoiceForm, theme?: Theme): Presentation {
+  const base: Presentation = theme
+    ? {
+        tokens: { ...DEFAULT_THEME, ...theme.tokens },
+        layout: { ...DEFAULT_LAYOUT, ...theme.layout },
+        aiPanel: { ...DEFAULT_AI_PANEL, ...theme.aiPanel },
+        customCss: theme.customCss,
+      }
+    : {
+        tokens: { ...DEFAULT_THEME, ...form.theme },
+        layout: { ...DEFAULT_LAYOUT },
+        aiPanel: { ...DEFAULT_AI_PANEL },
+      };
+  const o = form.themeOverrides;
+  if (!o) return base;
+  return {
+    tokens: { ...base.tokens, ...(o.tokens ?? {}) },
+    layout: { ...base.layout, ...(o.layout ?? {}) },
+    aiPanel: { ...base.aiPanel, ...(o.aiPanel ?? {}) },
+    customCss: o.customCss ?? base.customCss,
+  };
+}
 
 export const DEFAULT_SETTINGS: FormSettings = {
   inputMode: 'both',

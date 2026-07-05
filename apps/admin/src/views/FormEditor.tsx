@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormField, VoiceForm } from '@voiceform/core';
 import { api } from '../api.js';
 import type { View } from '../App.js';
-import { AppearanceTab, ConversationTab, DestinationsTab, ShareTab } from './EditorTabs.js';
+import { ConversationTab, DestinationsTab, ShareTab, ThemeTab } from './EditorTabs.js';
 import * as ui from '../ui.js';
 
 type Tab = 'fields' | 'appearance' | 'conversation' | 'destinations' | 'share';
@@ -88,7 +88,7 @@ export function FormEditor({ formId, onNavigate }: { formId: string; onNavigate:
         <FieldsTab fields={form.fields} onChange={(fields) => patch({ fields })} />
       )}
       {tab === 'appearance' && (
-        <AppearanceTab theme={form.theme} onChange={(theme) => patch({ theme })} />
+        <ThemeTab form={form} onChange={patch} onNavigate={onNavigate} />
       )}
       {tab === 'conversation' && (
         <ConversationTab settings={form.settings} onChange={(settings) => patch({ settings })} />

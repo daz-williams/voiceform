@@ -19,11 +19,74 @@
   overflow: hidden;
   box-sizing: border-box;
   line-height: 1.5;
+  position: relative;
 }
+
+/* ---- Layout modes: how form and assistant share the screen ---- */
+.vf-layout-split-vertical { flex-direction: column; }
+.vf-layout-split-vertical .vf-assistant {
+  border-left: none;
+  border-top: 1px solid color-mix(in srgb, var(--vf-text) 8%, transparent);
+  min-height: 300px;
+}
+.vf-layout-form-dominant .vf-form-panel { flex: 3 1 0; }
+.vf-layout-form-dominant .vf-assistant { flex: 1 1 0; min-width: 280px; }
+.vf-layout-assistant-dominant .vf-form-panel { flex: 1 1 0; min-width: 280px; }
+.vf-layout-assistant-dominant .vf-assistant { flex: 3 1 0; }
+
+/* Floating chat: the form owns the canvas; the assistant is a launcher. */
+.vf-layout-floating-chat .vf-form-panel { flex: 1 1 100%; }
+.vf-float-launcher {
+  position: absolute; right: 20px; bottom: 20px; z-index: 5;
+  width: 58px; height: 58px; border-radius: 50%;
+  border: none; cursor: pointer; font-size: 20px; color: #fff;
+  background:
+    radial-gradient(circle at 32% 28%, color-mix(in srgb, #ffffff 35%, var(--vf-primary)), transparent 55%),
+    var(--vf-primary);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--vf-primary) 55%, transparent);
+  animation: vf-breathe 3s ease-in-out infinite;
+  transition: transform 0.15s;
+}
+.vf-float-launcher:hover { transform: scale(1.06); }
+.vf-float-launcher.vf-float-open { animation: none; }
+.vf-float-panel {
+  position: absolute; right: 20px; bottom: 90px; z-index: 4;
+  width: min(380px, calc(100% - 40px));
+  height: min(540px, calc(100% - 120px));
+  display: flex; overflow: hidden;
+  border-radius: var(--vf-radius);
+  border: 1px solid color-mix(in srgb, var(--vf-text) 10%, transparent);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+  background: var(--vf-surface);
+}
+.vf-float-panel .vf-assistant { flex: 1; border-left: none; }
+
+/* Fullscreen chat: the assistant owns the canvas; answers slide over. */
+.vf-layout-fullscreen-chat .vf-assistant { flex: 1 1 100%; border-left: none; }
+.vf-answers-toggle {
+  position: absolute; left: 16px; top: 16px; z-index: 7;
+  font: inherit; font-size: 12px; font-weight: 600;
+  color: var(--vf-text); background: color-mix(in srgb, var(--vf-bg) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vf-text) 14%, transparent);
+  border-radius: 999px; padding: 7px 14px; cursor: pointer;
+}
+.vf-answers-overlay {
+  position: absolute; inset: 0; z-index: 6; display: flex;
+  background: var(--vf-bg);
+}
+.vf-answers-overlay .vf-form-panel { padding-top: 64px; }
+
+/* ---- Density & depth tokens ---- */
+.vf-spacing-compact .vf-form-panel { gap: 14px; padding: 26px 30px; }
+.vf-spacing-compact .vf-fields { gap: 10px; }
+.vf-spacing-spacious .vf-form-panel { gap: 32px; padding: 52px 56px; }
+.vf-spacing-spacious .vf-fields { gap: 26px; }
+.vf-shadow-soft { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); }
+.vf-shadow-strong { box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4); }
 .vf-shell *, .vf-shell *::before, .vf-shell *::after { box-sizing: border-box; }
 .vf-fullpage { height: 100vh; height: 100dvh; border-radius: 0; }
 .vf-center { align-items: center; justify-content: center; display: flex; }
-.vf-error-text { color: #ff7675; font-size: 14px; }
+.vf-error-text { color: var(--vf-error, #ff7675); font-size: 14px; }
 
 /* ---- Left: the form ---- */
 .vf-form-panel {
@@ -86,6 +149,10 @@
 }
 
 .vf-form-footer { padding-top: 8px; }
+.vf-header-center { text-align: center; }
+.vf-header-center .vf-logo { margin-left: auto; margin-right: auto; }
+.vf-powered { margin: 14px 0 0; font-size: 11px; opacity: 0.45; }
+.vf-powered a { color: inherit; }
 .vf-submit {
   padding: 12px 28px; font: inherit; font-weight: 600; font-size: 15px;
   color: #fff; background: var(--vf-primary);
@@ -94,7 +161,7 @@
 }
 .vf-submit:disabled { opacity: 0.35; cursor: not-allowed; }
 .vf-submit:not(:disabled):hover { transform: translateY(-1px); }
-.vf-submitted { color: #55efc4; font-weight: 600; font-size: 16px; }
+.vf-submitted { color: var(--vf-success, #55efc4); font-weight: 600; font-size: 16px; }
 
 /* ---- Right: the assistant ---- */
 .vf-assistant {
@@ -126,8 +193,24 @@
   flex: 1; display: flex; flex-direction: column;
   align-items: center; justify-content: center;
   gap: 18px; padding: 32px; text-align: center;
+  min-height: 0;
 }
-.vf-orb-wrap { position: relative; width: 180px; height: 180px; }
+.vf-assistant-name {
+  padding: 16px 20px 0; text-align: center;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; opacity: 0.7;
+}
+.vf-voice-transcript {
+  align-self: stretch; max-height: 34%; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 4px 8px; text-align: left;
+}
+.vf-orb-wrap {
+  position: relative;
+  width: var(--vf-orb-size, 180px);
+  height: var(--vf-orb-size, 180px);
+  flex-shrink: 0;
+}
 .vf-orb {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
@@ -143,7 +226,39 @@
   transition: transform 0.3s;
 }
 .vf-orb:disabled { cursor: default; }
+
+/* ---- Orb styles (theme-selectable; plugins add more via custom CSS) ---- */
+/* "ring": hollow center with orbiting halo instead of the filled gradient. */
+.vf-orb-style-ring {
+  background: color-mix(in srgb, var(--vf-primary) 14%, var(--vf-surface));
+  border: 2px solid var(--vf-primary);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--vf-primary) 40%, transparent);
+}
+.vf-orb-style-ring::after {
+  content: ''; position: absolute; inset: -12px; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--vf-primary) 45%, transparent);
+  animation: vf-ring 2.4s ease-out infinite;
+}
+/* "wave": the bars are the hero — flat disc behind them. */
+.vf-orb-style-wave {
+  background: color-mix(in srgb, var(--vf-primary) 20%, var(--vf-surface));
+  box-shadow: none;
+}
+.vf-orb-style-wave .vf-wave span { background: var(--vf-primary); }
+/* "minimal": quiet flat disc with a mic glyph; also used when the orb is off. */
+.vf-orb-style-minimal {
+  background: var(--vf-surface);
+  border: 1px solid color-mix(in srgb, var(--vf-text) 16%, transparent);
+  box-shadow: none;
+  animation: none;
+  color: var(--vf-primary);
+}
+.vf-orb-style-minimal.vf-orb-listening { border-color: var(--vf-primary); }
+.vf-mic { display: block; }
+
 .vf-orb-speaking { animation: vf-pulse 0.9s ease-in-out infinite; }
+.vf-orb-style-minimal.vf-orb-speaking,
+.vf-orb-style-minimal.vf-orb-thinking { animation: vf-breathe 2s ease-in-out infinite; }
 .vf-orb-listening { animation: vf-breathe 2s ease-in-out infinite; }
 .vf-orb-thinking { animation: vf-breathe 1.4s ease-in-out infinite; filter: saturate(0.6); }
 .vf-orb-done { filter: saturate(0.4); animation: none; }
@@ -238,10 +353,34 @@
   border: none; border-radius: 999px; cursor: pointer;
 }
 
-/* ---- Mobile: stack vertically, assistant on top ---- */
+/* Bubble-mode launcher/panel duplicates exist only for small screens. */
+.vf-mobile-only { display: none; }
+
+/* ---- Mobile ---- */
+/* "stack": assistant on top, form below (the default). Layouts that are
+   already vertical or overlay-based keep their own behaviour. */
 @media (max-width: 760px) {
-  .vf-shell { flex-direction: column-reverse; }
-  .vf-assistant { border-left: none; border-bottom: 1px solid color-mix(in srgb, var(--vf-text) 8%, transparent); min-height: 320px; }
+  .vf-mobile-stack:not(.vf-layout-floating-chat):not(.vf-layout-fullscreen-chat) {
+    flex-direction: column-reverse;
+  }
+  .vf-mobile-stack:not(.vf-layout-floating-chat):not(.vf-layout-fullscreen-chat) .vf-assistant {
+    border-left: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--vf-text) 8%, transparent);
+    min-height: 320px;
+    flex: none;
+  }
+  /* "bubble": whatever the desktop layout, small screens get the full form
+     with the assistant behind a floating launcher. */
+  .vf-mobile-bubble:not(.vf-layout-floating-chat):not(.vf-layout-fullscreen-chat) {
+    flex-direction: column;
+  }
+  .vf-mobile-bubble:not(.vf-layout-floating-chat) > .vf-assistant { display: none; }
+  .vf-mobile-only { display: flex; }
+  button.vf-mobile-only { display: block; }
   .vf-form-panel { padding: 28px 22px; }
-  .vf-orb-wrap { width: 130px; height: 130px; }
+  .vf-orb-wrap {
+    width: min(var(--vf-orb-size, 180px), 130px);
+    height: min(var(--vf-orb-size, 180px), 130px);
+  }
+  .vf-float-panel { right: 10px; bottom: 84px; width: calc(100% - 20px); }
 }

@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_THEME,
   hooks,
+  resolvePresentation,
   type ChatMessage,
   type VoiceForm,
 } from '@voiceform/core';
@@ -11,12 +12,20 @@ import type { Store } from './db.js';
 import { converse } from './ai.js';
 import { createSpeechApi } from './speech/routes.js';
 import { createLlmApi } from './llm/routes.js';
+import { createThemesApi } from './themes/routes.js';
 
 export function createApi(store: Store): Router {
   const api = Router();
   api.use(createSpeechApi(store));
   api.use(createLlmApi(store));
+  api.use(createThemesApi(store));
   api.use(json({ limit: '1mb' }));
+
+  /** Attach the resolved presentation the widget renders from. */
+  function withPresentation(form: VoiceForm): VoiceForm {
+    const theme = form.themeId ? store.getTheme(form.themeId) : undefined;
+    return { ...form, presentation: resolvePresentation(form, theme) };
+  }
 
   api.get('/health', (_req, res) => res.json({ ok: true, name: 'voiceform', version: '0.1.0' }));
 
@@ -39,10 +48,13 @@ export function createApi(store: Store): Router {
       description: body.description || '',
       fields: Array.isArray(body.fields) ? body.fields : [],
       theme: { ...DEFAULT_THEME, ...(body.theme ?? {}) },
+      themeId: body.themeId || store.getSetting('themes.default') || undefined,
+      themeOverrides: body.themeOverrides || undefined,
       settings: mergeSettings(body.settings),
       createdAt: now,
       updatedAt: now,
     };
+    if (form.themeId && !store.getTheme(form.themeId)) form.themeId = undefined;
     if (store.getForm(form.id)) {
       form.id = `${form.id}-${randomUUID().slice(0, 6)}`;
     }
@@ -52,7 +64,7 @@ export function createApi(store: Store): Router {
   api.get('/forms/:id', (req, res) => {
     const form = store.getForm(req.params.id);
     if (!form) return res.status(404).json({ error: 'Form not found' });
-    res.json(form);
+    res.json(withPresentation(form));
   });
 
   api.put('/forms/:id', (req, res) => {
@@ -65,8 +77,15 @@ export function createApi(store: Store): Router {
       description: body.description ?? existing.description,
       fields: Array.isArray(body.fields) ? body.fields : existing.fields,
       theme: { ...existing.theme, ...(body.theme ?? {}) },
+      // themeId: explicit null/'' unlinks; undefined leaves it alone.
+      themeId:
+        'themeId' in body ? (body.themeId || undefined) : existing.themeId,
+      themeOverrides:
+        'themeOverrides' in body ? (body.themeOverrides || undefined) : existing.themeOverrides,
       settings: body.settings ? mergeSettings(body.settings) : existing.settings,
     };
+    if (updated.themeId && !store.getTheme(updated.themeId)) updated.themeId = undefined;
+    delete (updated as any).presentation; // never persist a resolved snapshot
     res.json(store.saveForm(updated));
   });
 

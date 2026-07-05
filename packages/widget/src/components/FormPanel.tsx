@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import {
   formProgress,
+  isEmptyValue,
   isFormComplete,
   isFieldVisible,
   ratingMax,
@@ -30,6 +32,42 @@ export function FormPanel({ form, tokens, values, recentFields, done, onEdit, on
   const requiredFilled = isFormComplete(form, values);
   const [answered, total] = formProgress(form, values);
 
+  // Multi-page: one section per step. Pages recompute every render so
+  // conditional fields can reveal/hide whole steps as answers change.
+  const pages = form.settings.multiPage ? buildPages(form, values) : null;
+  const [rawPage, setPage] = useState(0);
+  const page = pages ? Math.min(rawPage, pages.length - 1) : 0;
+  const current = pages?.[page];
+  const currentValid = current
+    ? current.fields.every(
+        (f) =>
+          !isFieldVisible(f, values) ||
+          ((!f.required || !isEmptyValue(values[f.id])) && validateFieldValue(f, values[f.id]) === null)
+      )
+    : true;
+
+  const renderField = (field: FormField) => {
+    if (field.type === 'hidden' || field.type === 'statement') return null;
+    if (!isFieldVisible(field, values)) return null;
+    if (field.type === 'section') {
+      return (
+        <div key={field.id} className="vf-section">
+          <h2>{field.label}</h2>
+        </div>
+      );
+    }
+    return (
+      <Field
+        key={field.id}
+        field={field}
+        value={values[field.id]}
+        recent={recentFields.has(field.id)}
+        disabled={done}
+        onEdit={onEdit}
+      />
+    );
+  };
+
   return (
     <div className="vf-form-panel">
       <header className={`vf-form-header ${tokens.logoPosition === 'center' ? 'vf-header-center' : ''}`}>
@@ -43,7 +81,13 @@ export function FormPanel({ form, tokens, values, recentFields, done, onEdit, on
         )}
         <h1>{form.name}</h1>
         {form.description && <p>{form.description}</p>}
-        {total > 3 && (
+        {pages && pages.length > 1 && (
+          <p className="vf-step-label">
+            Step {page + 1} of {pages.length}
+            {current?.title ? ` — ${current.title}` : ''}
+          </p>
+        )}
+        {(total > 3 || (pages && pages.length > 1)) && (
           <div className="vf-progress" role="progressbar" aria-valuenow={answered} aria-valuemax={total}>
             <span style={{ width: `${total ? Math.round((answered / total) * 100) : 0}%` }} />
           </div>
@@ -51,28 +95,40 @@ export function FormPanel({ form, tokens, values, recentFields, done, onEdit, on
       </header>
 
       <div className="vf-fields">
-        {form.fields.map((field) => {
-          if (field.type === 'hidden' || field.type === 'statement') return null;
-          if (!isFieldVisible(field, values)) return null;
-          if (field.type === 'section') {
-            return (
-              <div key={field.id} className="vf-section">
-                <h2>{field.label}</h2>
+        {pages ? (
+          <>
+            {current?.title && !done && (
+              <div className="vf-section vf-section-first">
+                <h2>{current.title}</h2>
               </div>
-            );
-          }
-          return (
-            <Field
-              key={field.id}
-              field={field}
-              value={values[field.id]}
-              recent={recentFields.has(field.id)}
-              disabled={done}
-              onEdit={onEdit}
-            />
-          );
-        })}
+            )}
+            {(current?.fields ?? []).map(renderField)}
+          </>
+        ) : (
+          form.fields.map(renderField)
+        )}
       </div>
+
+      {pages && pages.length > 1 && !done && (
+        <div className="vf-pager">
+          <button
+            className="vf-page-btn"
+            disabled={page === 0}
+            onClick={() => setPage(Math.max(0, page - 1))}
+          >
+            ← Back
+          </button>
+          {page < pages.length - 1 && (
+            <button
+              className="vf-page-btn vf-page-next"
+              disabled={!currentValid}
+              onClick={() => setPage(page + 1)}
+            >
+              Next →
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Spam honeypot: visually hidden, ignored by humans and screen readers. */}
       <input
@@ -88,7 +144,7 @@ export function FormPanel({ form, tokens, values, recentFields, done, onEdit, on
       <footer className="vf-form-footer">
         {done ? (
           <div className="vf-submitted">✓ Submitted — thank you!</div>
-        ) : (
+        ) : pages && page < pages.length - 1 ? null : (
           <button className="vf-submit" disabled={!requiredFilled} onClick={onSubmit}>
             Submit
           </button>
@@ -101,6 +157,28 @@ export function FormPanel({ form, tokens, values, recentFields, done, onEdit, on
       </footer>
     </div>
   );
+}
+
+interface FormPage {
+  title?: string;
+  fields: FormField[];
+}
+
+/**
+ * Split fields into pages at section breaks. Pages whose fields are all
+ * hidden by conditions disappear from the flow entirely.
+ */
+function buildPages(form: VoiceForm, values: Record<string, unknown>): FormPage[] {
+  const pages: FormPage[] = [{ fields: [] }];
+  for (const field of form.fields) {
+    if (field.type === 'hidden' || field.type === 'statement') continue;
+    if (field.type === 'section') {
+      pages.push({ title: field.label, fields: [] });
+      continue;
+    }
+    pages[pages.length - 1].fields.push(field);
+  }
+  return pages.filter((p) => p.fields.some((f) => isFieldVisible(f, values)));
 }
 
 function Field({

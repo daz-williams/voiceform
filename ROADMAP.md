@@ -117,7 +117,7 @@ whatever theme the form points at.
 - [x] Conditional logic: show/skip fields based on earlier answers — and teach the
       LLM prompt the rules so the *conversation* branches too
 - [x] Section breaks + a live progress bar on longer forms
-- [ ] True multi-page forms (one section per page)
+- [x] True multi-page forms (one section per page, Next/Back with per-page validation, step indicator; conditional pages skip themselves)
 - [x] Validation rules per field (regex, min/max, custom message) enforced by both
       UI and AI
 - [x] Form templates gallery: contact, lead-gen, survey, job application, booking,
@@ -203,7 +203,7 @@ in their milestone section as they land.
 - [x] **P1 — Logo file upload** (M2): upload from the Customizer instead of pasting a URL
 - [x] **P2 — User roles** (M6): owner / editor / viewer accounts and a Users admin page
 - [x] **P3 — CRM cards + deploy buttons** (M4/M6): HubSpot, Pipedrive, Notion destinations; Render/Fly deploy configs
-- [ ] **P4 — True multi-page forms** (M3): one section per page with step navigation
+- [x] **P4 — True multi-page forms** (M3): one section per page with step navigation
 - [ ] **P5 — OpenAPI spec** (M6): machine-readable description of the frozen /api/v1 surface
 
 Consciously parked until there's demand (revisit when the trigger fires):

@@ -164,6 +164,8 @@ export interface FormSettings {
   welcomeMessage: string;
   completionMessage: string;
   persona?: Persona;
+  /** Render one section per page (Typeform-style steps) instead of one long form. */
+  multiPage?: boolean;
   /** Browser text-to-speech tuning. */
   voice: { rate: number; pitch: number; voiceName?: string };
   destinations: {

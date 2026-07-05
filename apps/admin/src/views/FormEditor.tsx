@@ -86,7 +86,22 @@ export function FormEditor({ formId, onNavigate }: { formId: string; onNavigate:
       </div>
 
       {tab === 'fields' && (
-        <FieldsTab fields={form.fields} onChange={(fields) => patch({ fields })} />
+        <>
+          {form.fields.some((f) => f.type === 'section') && (
+            <label className={ui.cx(ui.check, 'mb-4')}>
+              <input
+                className={ui.accent}
+                type="checkbox"
+                checked={Boolean(form.settings.multiPage)}
+                onChange={(e) =>
+                  patch({ settings: { ...form.settings, multiPage: e.target.checked } })
+                }
+              />
+              One section per page — visitors step through with Next/Back instead of one long form
+            </label>
+          )}
+          <FieldsTab fields={form.fields} onChange={(fields) => patch({ fields })} />
+        </>
       )}
       {tab === 'appearance' && (
         <ThemeTab form={form} onChange={patch} onNavigate={onNavigate} />

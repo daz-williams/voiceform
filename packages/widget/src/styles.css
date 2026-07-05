@@ -160,6 +160,17 @@
 }
 .vf-section { margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--vf-text) 10%, transparent); padding-top: 16px; }
 .vf-section h2 { margin: 0; font-size: 15px; font-weight: 700; opacity: 0.8; }
+.vf-section-first { margin-top: 0; border-top: none; padding-top: 0; }
+.vf-step-label { margin: 10px 0 0 !important; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.55; }
+.vf-pager { display: flex; justify-content: space-between; gap: 10px; padding-top: 4px; }
+.vf-page-btn {
+  padding: 10px 20px; font: inherit; font-weight: 600; font-size: 14px;
+  color: var(--vf-text); background: var(--vf-surface);
+  border: 1px solid color-mix(in srgb, var(--vf-text) 14%, transparent);
+  border-radius: calc(var(--vf-radius) * 0.6); cursor: pointer;
+}
+.vf-page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.vf-page-next { color: #fff; background: var(--vf-primary); border-color: transparent; }
 .vf-field-error { margin: 6px 0 0; font-size: 12px; color: var(--vf-error, #ff7675); }
 .vf-rating { display: flex; gap: 4px; }
 .vf-star {

@@ -1,0 +1,176 @@
+import type { FormField, VoiceForm } from '@voiceform/core';
+
+interface Props {
+  form: VoiceForm;
+  values: Record<string, unknown>;
+  recentFields: Set<string>;
+  done: boolean;
+  onEdit: (fieldId: string, value: unknown) => void;
+  onSubmit: () => void;
+}
+
+/**
+ * The left half of the split screen: a live view of the real form. Fields
+ * fill in (with a glow) as the AI extracts answers, and remain directly
+ * editable — the visitor is always in control of the final values.
+ */
+export function FormPanel({ form, values, recentFields, done, onEdit, onSubmit }: Props) {
+  const requiredFilled = form.fields
+    .filter((f) => f.required)
+    .every((f) => {
+      const v = values[f.id];
+      return v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
+    });
+
+  return (
+    <div className="vf-form-panel">
+      <header className="vf-form-header">
+        {form.theme.logoUrl && <img src={form.theme.logoUrl} alt="" className="vf-logo" />}
+        <h1>{form.name}</h1>
+        {form.description && <p>{form.description}</p>}
+      </header>
+
+      <div className="vf-fields">
+        {form.fields.map((field) => (
+          <Field
+            key={field.id}
+            field={field}
+            value={values[field.id]}
+            recent={recentFields.has(field.id)}
+            disabled={done}
+            onEdit={onEdit}
+          />
+        ))}
+      </div>
+
+      <footer className="vf-form-footer">
+        {done ? (
+          <div className="vf-submitted">✓ Submitted — thank you!</div>
+        ) : (
+          <button className="vf-submit" disabled={!requiredFilled} onClick={onSubmit}>
+            Submit
+          </button>
+        )}
+      </footer>
+    </div>
+  );
+}
+
+function Field({
+  field,
+  value,
+  recent,
+  disabled,
+  onEdit,
+}: {
+  field: FormField;
+  value: unknown;
+  recent: boolean;
+  disabled: boolean;
+  onEdit: (fieldId: string, value: unknown) => void;
+}) {
+  const filled =
+    value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && value.length === 0);
+
+  return (
+    <div className={`vf-field ${recent ? 'vf-recent' : ''} ${filled ? 'vf-filled' : ''}`}>
+      <label>
+        {field.label}
+        {field.required && <span className="vf-req"> *</span>}
+      </label>
+      <FieldInput field={field} value={value} disabled={disabled} onEdit={onEdit} />
+    </div>
+  );
+}
+
+function FieldInput({
+  field,
+  value,
+  disabled,
+  onEdit,
+}: {
+  field: FormField;
+  value: unknown;
+  disabled: boolean;
+  onEdit: (fieldId: string, value: unknown) => void;
+}) {
+  const common = { disabled, placeholder: field.placeholder };
+
+  switch (field.type) {
+    case 'textarea':
+      return (
+        <textarea
+          {...common}
+          rows={3}
+          value={String(value ?? '')}
+          onChange={(e) => onEdit(field.id, e.target.value)}
+        />
+      );
+    case 'select':
+      return (
+        <select
+          disabled={disabled}
+          value={String(value ?? '')}
+          onChange={(e) => onEdit(field.id, e.target.value)}
+        >
+          <option value="">—</option>
+          {(field.options ?? []).map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+      );
+    case 'radio':
+      return (
+        <div className="vf-choices">
+          {(field.options ?? []).map((o) => (
+            <label key={o} className={`vf-choice ${value === o ? 'vf-choice-on' : ''}`}>
+              <input
+                type="radio"
+                name={field.id}
+                disabled={disabled}
+                checked={value === o}
+                onChange={() => onEdit(field.id, o)}
+              />
+              {o}
+            </label>
+          ))}
+        </div>
+      );
+    case 'checkbox': {
+      const selected: string[] = Array.isArray(value) ? (value as string[]) : [];
+      return (
+        <div className="vf-choices">
+          {(field.options ?? []).map((o) => (
+            <label key={o} className={`vf-choice ${selected.includes(o) ? 'vf-choice-on' : ''}`}>
+              <input
+                type="checkbox"
+                disabled={disabled}
+                checked={selected.includes(o)}
+                onChange={(e) =>
+                  onEdit(
+                    field.id,
+                    e.target.checked ? [...selected, o] : selected.filter((s) => s !== o)
+                  )
+                }
+              />
+              {o}
+            </label>
+          ))}
+        </div>
+      );
+    }
+    default:
+      return (
+        <input
+          {...common}
+          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+          value={String(value ?? '')}
+          onChange={(e) =>
+            onEdit(field.id, field.type === 'number' ? Number(e.target.value) : e.target.value)
+          }
+        />
+      );
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@voiceform/widget",
+  "version": "0.1.0",
+  "description": "The embeddable Voiceform experience: split-screen form + AI voice assistant. One script tag, any website.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch"
+  },
+  "dependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "@voiceform/core": "*",
+    "typescript": "^5.5.0",
+    "vite": "^5.4.0"
+  }
+}

@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Smoke test server
+        run: |
+          node apps/server/dist/index.js &
+          sleep 2
+          curl -sf http://localhost:4000/api/health
+          curl -sf -X POST http://localhost:4000/api/forms/demo-contact/converse \
+            -H 'content-type: application/json' \
+            -d '{"messages":[],"values":{}}' | grep -q '"done":false'
+          curl -sf http://localhost:4000/widget/voiceform.js > /dev/null
+          curl -sf http://localhost:4000/admin/ > /dev/null

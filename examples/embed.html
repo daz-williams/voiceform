@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acme Corp — Contact us (Voiceform embed example)</title>
+  <style>
+    body { font-family: Georgia, serif; max-width: 900px; margin: 0 auto; padding: 40px 20px; background: #faf8f4; color: #222; }
+    h1 { font-size: 40px; }
+    .note { background: #fff3cd; padding: 12px 16px; border-radius: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>Acme Corp</h1>
+  <p>This page pretends to be a random company website with its own styling.
+     The form below is a Voiceform embed — one script tag, one div.</p>
+  <p class="note">
+    To try it: run the Voiceform server (<code>npm run dev</code>), then open
+    <code>http://localhost:4000/f/demo-contact</code> for the hosted version, or serve this
+    file from any local web server. The embed points at <code>http://localhost:4000</code>.
+  </p>
+
+  <h2>Contact us</h2>
+
+  <!-- The Voiceform embed: -->
+  <script src="http://localhost:4000/widget/voiceform.js" defer></script>
+  <div data-voiceform="demo-contact" data-api="http://localhost:4000" style="height: 640px;"></div>
+
+  <p>…and the rest of the host page continues below, unaffected.</p>
+</body>
+</html>

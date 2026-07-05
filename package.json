@@ -1,0 +1,22 @@
+{
+  "name": "voiceform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The open-source AI voice form platform. Forms that talk, listen, and fill themselves in.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @voiceform/core && npm run build -w @voiceform/widget && npm run build -w @voiceform/admin && npm run build -w @voiceform/server",
+    "start": "node apps/server/dist/index.js",
+    "dev": "npm run build -w @voiceform/core && npm run dev -w @voiceform/server",
+    "setup": "npm install && npm run build",
+    "clean": "rm -rf packages/*/dist apps/*/dist"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

@@ -1,0 +1,244 @@
+/* Voiceform widget styles. Everything is prefixed vf- and themed via CSS
+   variables set from the form's theme, so it can't collide with host pages. */
+
+.vf-shell {
+  --vf-primary: #6c5ce7;
+  --vf-bg: #0f1117;
+  --vf-surface: #1a1d27;
+  --vf-text: #f2f3f7;
+  --vf-radius: 14px;
+  display: flex;
+  width: 100%;
+  min-height: 480px;
+  background: var(--vf-bg);
+  color: var(--vf-text);
+  border-radius: var(--vf-radius);
+  overflow: hidden;
+  box-sizing: border-box;
+  line-height: 1.5;
+}
+.vf-shell *, .vf-shell *::before, .vf-shell *::after { box-sizing: border-box; }
+.vf-fullpage { height: 100vh; height: 100dvh; border-radius: 0; }
+.vf-center { align-items: center; justify-content: center; display: flex; }
+.vf-error-text { color: #ff7675; font-size: 14px; }
+
+/* ---- Left: the form ---- */
+.vf-form-panel {
+  flex: 1 1 50%;
+  padding: 40px 44px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background: var(--vf-bg);
+}
+.vf-form-header h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; }
+.vf-form-header p { margin: 0; opacity: 0.65; font-size: 14px; }
+.vf-logo { height: 36px; margin-bottom: 14px; display: block; }
+
+.vf-fields { display: flex; flex-direction: column; gap: 18px; flex: 1; }
+.vf-field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; opacity: 0.85; }
+.vf-req { color: var(--vf-primary); }
+
+.vf-field input,
+.vf-field textarea,
+.vf-field select {
+  width: 100%;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--vf-text);
+  background: var(--vf-surface);
+  border: 1px solid color-mix(in srgb, var(--vf-text) 12%, transparent);
+  border-radius: calc(var(--vf-radius) * 0.6);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.4s;
+}
+.vf-field input:focus, .vf-field textarea:focus, .vf-field select:focus {
+  border-color: var(--vf-primary);
+}
+.vf-field.vf-recent input,
+.vf-field.vf-recent textarea,
+.vf-field.vf-recent select,
+.vf-field.vf-recent .vf-choice-on {
+  border-color: var(--vf-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--vf-primary) 30%, transparent);
+  animation: vf-pop 0.45s ease;
+}
+@keyframes vf-pop { 0% { transform: scale(0.985); } 60% { transform: scale(1.01); } 100% { transform: scale(1); } }
+
+.vf-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.vf-choice {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; font-size: 13px; cursor: pointer;
+  background: var(--vf-surface);
+  border: 1px solid color-mix(in srgb, var(--vf-text) 12%, transparent);
+  border-radius: 999px;
+  transition: all 0.15s;
+}
+.vf-choice input { accent-color: var(--vf-primary); }
+.vf-choice-on {
+  border-color: var(--vf-primary);
+  background: color-mix(in srgb, var(--vf-primary) 18%, var(--vf-surface));
+}
+
+.vf-form-footer { padding-top: 8px; }
+.vf-submit {
+  padding: 12px 28px; font: inherit; font-weight: 600; font-size: 15px;
+  color: #fff; background: var(--vf-primary);
+  border: none; border-radius: calc(var(--vf-radius) * 0.6); cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+.vf-submit:disabled { opacity: 0.35; cursor: not-allowed; }
+.vf-submit:not(:disabled):hover { transform: translateY(-1px); }
+.vf-submitted { color: #55efc4; font-weight: 600; font-size: 16px; }
+
+/* ---- Right: the assistant ---- */
+.vf-assistant {
+  flex: 1 1 50%;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, color-mix(in srgb, var(--vf-primary) 16%, transparent), transparent),
+    var(--vf-surface);
+  border-left: 1px solid color-mix(in srgb, var(--vf-text) 8%, transparent);
+  position: relative;
+}
+
+.vf-mode-toggle {
+  display: flex; gap: 4px; align-self: flex-end; margin: 16px 16px 0;
+  background: color-mix(in srgb, var(--vf-bg) 60%, transparent);
+  border-radius: 999px; padding: 4px;
+}
+.vf-mode-toggle button {
+  font: inherit; font-size: 12px; font-weight: 600;
+  color: var(--vf-text); opacity: 0.6;
+  background: transparent; border: none; border-radius: 999px;
+  padding: 6px 14px; cursor: pointer; transition: all 0.15s;
+}
+.vf-mode-toggle button.vf-active { background: var(--vf-primary); color: #fff; opacity: 1; }
+
+/* ---- Voice panel ---- */
+.vf-voice-panel {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 18px; padding: 32px; text-align: center;
+}
+.vf-orb-wrap { position: relative; width: 180px; height: 180px; }
+.vf-orb {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: none; cursor: pointer; border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, color-mix(in srgb, #ffffff 35%, var(--vf-primary)), transparent 55%),
+    radial-gradient(circle at 70% 75%, color-mix(in srgb, var(--vf-primary) 70%, #000), transparent 60%),
+    var(--vf-primary);
+  box-shadow:
+    0 0 60px color-mix(in srgb, var(--vf-primary) 45%, transparent),
+    inset 0 0 40px color-mix(in srgb, #000 25%, transparent);
+  animation: vf-breathe 4s ease-in-out infinite;
+  transition: transform 0.3s;
+}
+.vf-orb:disabled { cursor: default; }
+.vf-orb-speaking { animation: vf-pulse 0.9s ease-in-out infinite; }
+.vf-orb-listening { animation: vf-breathe 2s ease-in-out infinite; }
+.vf-orb-thinking { animation: vf-breathe 1.4s ease-in-out infinite; filter: saturate(0.6); }
+.vf-orb-done { filter: saturate(0.4); animation: none; }
+
+@keyframes vf-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@keyframes vf-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 60px color-mix(in srgb, var(--vf-primary) 45%, transparent); }
+  50% { transform: scale(1.09); box-shadow: 0 0 90px color-mix(in srgb, var(--vf-primary) 70%, transparent); }
+}
+
+.vf-ring {
+  position: absolute; inset: -14px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--vf-primary) 60%, transparent);
+  animation: vf-ring 1.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes vf-ring {
+  0% { transform: scale(0.9); opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+.vf-wave { display: flex; align-items: center; gap: 5px; height: 44px; }
+.vf-wave span {
+  width: 6px; height: 12px; border-radius: 3px;
+  background: rgba(255, 255, 255, 0.9);
+  transition: height 0.3s;
+}
+.vf-wave-on span { animation: vf-bar 0.8s ease-in-out infinite; }
+.vf-wave-think span { animation: vf-bar 1.6s ease-in-out infinite; opacity: 0.5; }
+@keyframes vf-bar {
+  0%, 100% { height: 10px; }
+  50% { height: 38px; }
+}
+
+.vf-start { font: inherit; }
+.vf-start-label { color: #fff; font-weight: 700; font-size: 15px; }
+.vf-status-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; opacity: 0.55;
+}
+.vf-caption { max-width: 380px; min-height: 48px; font-size: 17px; margin: 0; }
+.vf-caption em { opacity: 0.75; }
+.vf-caption-muted { opacity: 0.6; font-size: 14px; }
+.vf-hint { font-size: 13px; opacity: 0.5; margin: 0; }
+
+/* ---- Chat panel ---- */
+.vf-chat-panel { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.vf-chat-scroll {
+  flex: 1; overflow-y: auto; padding: 24px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.vf-bubble {
+  max-width: 78%; padding: 10px 15px; font-size: 14px;
+  border-radius: calc(var(--vf-radius) * 0.9);
+  white-space: pre-wrap;
+}
+.vf-bubble-assistant {
+  align-self: flex-start;
+  background: color-mix(in srgb, var(--vf-text) 8%, var(--vf-surface));
+  border-bottom-left-radius: 4px;
+}
+.vf-bubble-user {
+  align-self: flex-end;
+  background: var(--vf-primary); color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.vf-typing { opacity: 0.6; animation: vf-blink 1.2s infinite; }
+@keyframes vf-blink { 50% { opacity: 0.25; } }
+
+.vf-chat-input {
+  display: flex; gap: 10px; padding: 16px 24px 24px;
+}
+.vf-chat-input input {
+  flex: 1; padding: 12px 16px; font: inherit; font-size: 14px;
+  color: var(--vf-text); background: var(--vf-bg);
+  border: 1px solid color-mix(in srgb, var(--vf-text) 14%, transparent);
+  border-radius: 999px; outline: none;
+}
+.vf-chat-input input:focus { border-color: var(--vf-primary); }
+.vf-chat-input button {
+  padding: 0 22px; font: inherit; font-weight: 600; font-size: 14px;
+  color: #fff; background: var(--vf-primary);
+  border: none; border-radius: 999px; cursor: pointer;
+}
+.vf-chat-input button:disabled { opacity: 0.4; cursor: not-allowed; }
+.vf-chat-start {
+  padding: 14px 30px; font: inherit; font-weight: 600; font-size: 15px;
+  color: #fff; background: var(--vf-primary);
+  border: none; border-radius: 999px; cursor: pointer;
+}
+
+/* ---- Mobile: stack vertically, assistant on top ---- */
+@media (max-width: 760px) {
+  .vf-shell { flex-direction: column-reverse; }
+  .vf-assistant { border-left: none; border-bottom: 1px solid color-mix(in srgb, var(--vf-text) 8%, transparent); min-height: 320px; }
+  .vf-form-panel { padding: 28px 22px; }
+  .vf-orb-wrap { width: 130px; height: 130px; }
+}

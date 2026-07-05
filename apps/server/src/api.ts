@@ -1,0 +1,147 @@
+import { Router, json } from 'express';
+import { randomUUID } from 'node:crypto';
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_THEME,
+  hooks,
+  type ChatMessage,
+  type VoiceForm,
+} from '@voiceform/core';
+import type { Store } from './db.js';
+import { converse } from './ai.js';
+
+export function createApi(store: Store): Router {
+  const api = Router();
+  api.use(json({ limit: '1mb' }));
+
+  api.get('/health', (_req, res) => res.json({ ok: true, name: 'voiceform', version: '0.1.0' }));
+
+  // ---- Forms ----
+
+  api.get('/forms', (_req, res) => {
+    const forms = store.listForms().map((f) => ({
+      ...f,
+      submissionCount: store.countSubmissions(f.id),
+    }));
+    res.json(forms);
+  });
+
+  api.post('/forms', (req, res) => {
+    const body = req.body ?? {};
+    const now = new Date().toISOString();
+    const form: VoiceForm = {
+      id: body.id || slugify(body.name) || randomUUID(),
+      name: body.name || 'Untitled form',
+      description: body.description || '',
+      fields: Array.isArray(body.fields) ? body.fields : [],
+      theme: { ...DEFAULT_THEME, ...(body.theme ?? {}) },
+      settings: mergeSettings(body.settings),
+      createdAt: now,
+      updatedAt: now,
+    };
+    if (store.getForm(form.id)) {
+      form.id = `${form.id}-${randomUUID().slice(0, 6)}`;
+    }
+    res.status(201).json(store.saveForm(form));
+  });
+
+  api.get('/forms/:id', (req, res) => {
+    const form = store.getForm(req.params.id);
+    if (!form) return res.status(404).json({ error: 'Form not found' });
+    res.json(form);
+  });
+
+  api.put('/forms/:id', (req, res) => {
+    const existing = store.getForm(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Form not found' });
+    const body = req.body ?? {};
+    const updated: VoiceForm = {
+      ...existing,
+      name: body.name ?? existing.name,
+      description: body.description ?? existing.description,
+      fields: Array.isArray(body.fields) ? body.fields : existing.fields,
+      theme: { ...existing.theme, ...(body.theme ?? {}) },
+      settings: body.settings ? mergeSettings(body.settings) : existing.settings,
+    };
+    res.json(store.saveForm(updated));
+  });
+
+  api.delete('/forms/:id', (req, res) => {
+    store.deleteForm(req.params.id);
+    res.status(204).end();
+  });
+
+  // ---- Conversation ----
+
+  api.post('/forms/:id/converse', async (req, res) => {
+    const form = store.getForm(req.params.id);
+    if (!form) return res.status(404).json({ error: 'Form not found' });
+    const messages: ChatMessage[] = Array.isArray(req.body?.messages) ? req.body.messages : [];
+    const values: Record<string, unknown> = req.body?.values ?? {};
+    try {
+      res.json(await converse(store, form, messages, values));
+    } catch (err) {
+      console.error('  [ai] conversation failed:', err);
+      res.status(502).json({ error: 'The assistant is unavailable right now.' });
+    }
+  });
+
+  // ---- Submissions ----
+
+  api.post('/forms/:id/submissions', async (req, res) => {
+    const form = store.getForm(req.params.id);
+    if (!form) return res.status(404).json({ error: 'Form not found' });
+
+    let values: Record<string, unknown> = req.body?.values ?? {};
+    const transcript: ChatMessage[] = Array.isArray(req.body?.transcript)
+      ? req.body.transcript
+      : [];
+
+    values = await hooks.applyFilters('submission.beforeSave', values, form);
+    const submission = store.createSubmission(form.id, values, transcript);
+    await hooks.doAction('submission.created', submission, form);
+    res.status(201).json(submission);
+  });
+
+  api.get('/forms/:id/submissions', (req, res) => {
+    res.json(store.listSubmissions(req.params.id));
+  });
+
+  // ---- Settings ----
+
+  api.get('/settings', (_req, res) => {
+    const settings = store.allSettings();
+    // Never expose the stored API key; report only whether one exists.
+    const hasKey = Boolean(settings['ai.anthropicApiKey'] || process.env.ANTHROPIC_API_KEY);
+    delete settings['ai.anthropicApiKey'];
+    res.json({ ...settings, 'ai.hasApiKey': hasKey });
+  });
+
+  api.put('/settings', (req, res) => {
+    const body = req.body ?? {};
+    for (const [key, value] of Object.entries(body)) {
+      if (typeof value === 'string') store.setSetting(key, value);
+    }
+    res.json({ ok: true });
+  });
+
+  return api;
+}
+
+function mergeSettings(input: any) {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(input ?? {}),
+    voice: { ...DEFAULT_SETTINGS.voice, ...(input?.voice ?? {}) },
+    destinations: { ...DEFAULT_SETTINGS.destinations, ...(input?.destinations ?? {}) },
+  };
+}
+
+function slugify(name?: string): string {
+  return (name ?? '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}

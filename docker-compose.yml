@@ -1,0 +1,22 @@
+services:
+  app:
+    image: node:22-slim
+    container_name: voiceform-app
+    restart: unless-stopped
+    working_dir: /workspace
+    command: node apps/server/dist/index.js
+    volumes:
+      - .:/workspace
+    ports:
+      - "4000:4000"
+    networks:
+      - dazuk
+
+# Joins the existing dazuk stack's network so the named Cloudflare tunnel
+# (dazuk-cloudflared-1) can reach this app as http://voiceform-app:4000.
+# Wire the domain in Cloudflare Zero Trust -> Networks -> Tunnels ->
+# Public hostname: voiceform.<your-domain> -> http://voiceform-app:4000
+networks:
+  dazuk:
+    external: true
+    name: dazuk_dazuk

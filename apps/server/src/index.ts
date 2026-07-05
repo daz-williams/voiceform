@@ -63,6 +63,7 @@ if (existsSync(adminDist)) {
 app.get('/f/:id', (req, res) => {
   const form = store.getForm(req.params.id);
   if (!form) return res.status(404).send('Form not found');
+  if (form.archived) return res.status(410).send('This form is no longer accepting responses.');
   res.type('html').send(`<!doctype html>
 <html lang="en">
 <head>

@@ -1,28 +1,19 @@
 import { useEffect, useState } from 'react';
-import { api, type FormWithCount } from '../api.js';
+import { api, type FormTemplate, type FormWithCount } from '../api.js';
 import type { View } from '../App.js';
 import * as ui from '../ui.js';
 
 export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
   const [forms, setForms] = useState<FormWithCount[] | null>(null);
   const [error, setError] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
+  const [picker, setPicker] = useState(false);
 
-  useEffect(() => {
+  function load() {
     api.listForms().then(setForms).catch((e) => setError(e.message));
-  }, []);
-
-  async function createForm() {
-    const name = prompt('Name your new form:', 'My new form');
-    if (!name) return;
-    const form = await api.createForm({
-      name,
-      fields: [
-        { id: 'full_name', label: 'What is your name', type: 'text', required: true },
-        { id: 'email', label: 'Email address', type: 'email', required: true },
-      ],
-    });
-    onNavigate({ name: 'editor', formId: form.id });
   }
+
+  useEffect(load, []);
 
   async function remove(id: string, formName: string) {
     if (!confirm(`Delete "${formName}" and all of its submissions?`)) return;
@@ -30,46 +21,165 @@ export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
     setForms((fs) => (fs ?? []).filter((f) => f.id !== id));
   }
 
+  async function duplicate(id: string) {
+    const copy = await api.createForm({ from: id });
+    onNavigate({ name: 'editor', formId: copy.id });
+  }
+
+  async function setArchived(id: string, archived: boolean) {
+    await api.updateForm(id, { archived } as any);
+    load();
+  }
+
   if (error) return <div className={ui.page}><p className={ui.errorText}>{error}</p></div>;
   if (!forms) return <div className={ui.page}><p className={ui.muted}>Loading…</p></div>;
+
+  const active = forms.filter((f) => !f.archived);
+  const archived = forms.filter((f) => f.archived);
+  const visible = showArchived ? archived : active;
 
   return (
     <div className={ui.page}>
       <header className={ui.pageHeader}>
         <h1 className={ui.pageTitle}>Forms</h1>
-        <button className={ui.cx(ui.btn, ui.btnPrimary)} onClick={createForm}>+ New form</button>
+        <div className={ui.headerActions}>
+          {archived.length > 0 && (
+            <button className={ui.btn} onClick={() => setShowArchived((s) => !s)}>
+              {showArchived ? `← Active (${active.length})` : `Archived (${archived.length})`}
+            </button>
+          )}
+          <button className={ui.cx(ui.btn, ui.btnPrimary)} onClick={() => setPicker(true)}>+ New form</button>
+        </div>
       </header>
 
       <div className={ui.cards}>
-        {forms.map((form) => (
+        {visible.map((form) => (
           <div key={form.id} className={ui.formCard}>
             <div className={ui.formCardMain} onClick={() => onNavigate({ name: 'editor', formId: form.id })}>
-              <h3 className="mb-0.5 text-[15px] font-bold">{form.name}</h3>
+              <h3 className="mb-0.5 text-[15px] font-bold">
+                {form.name}
+                {form.archived && <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted">archived</span>}
+              </h3>
               <p className="text-xs text-muted">
                 {form.fields.length} fields · {form.submissionCount ?? 0} submissions ·{' '}
                 {form.settings.inputMode} mode
               </p>
             </div>
             <div className={ui.formCardActions}>
-              <a className={ui.cx(ui.btn, ui.btnSmall)} href={`/f/${form.id}`} target="_blank" rel="noreferrer">
-                View ↗
-              </a>
+              {!form.archived && (
+                <a className={ui.cx(ui.btn, ui.btnSmall)} href={`/f/${form.id}`} target="_blank" rel="noreferrer">
+                  View ↗
+                </a>
+              )}
               <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => onNavigate({ name: 'submissions', formId: form.id })}>
                 Submissions
               </button>
-              <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => onNavigate({ name: 'editor', formId: form.id })}>
-                Edit
+              <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => duplicate(form.id)}>
+                Duplicate
               </button>
-              <button className={ui.cx(ui.btn, ui.btnSmall, ui.btnDanger)} onClick={() => remove(form.id, form.name)}>
-                Delete
+              <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => setArchived(form.id, !form.archived)}>
+                {form.archived ? 'Restore' : 'Archive'}
               </button>
+              {form.archived && (
+                <button className={ui.cx(ui.btn, ui.btnSmall, ui.btnDanger)} onClick={() => remove(form.id, form.name)}>
+                  Delete
+                </button>
+              )}
             </div>
           </div>
         ))}
-        {forms.length === 0 && (
-          <p className={ui.muted}>No forms yet — create your first one.</p>
+        {visible.length === 0 && (
+          <p className={ui.muted}>
+            {showArchived ? 'Nothing in the archive.' : 'No forms yet — create your first one.'}
+          </p>
         )}
+      </div>
+
+      {picker && (
+        <TemplatePicker
+          onClose={() => setPicker(false)}
+          onCreate={async (templateId, name) => {
+            const form = await api.createForm({ template: templateId, name });
+            onNavigate({ name: 'editor', formId: form.id });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** "New form" gallery — pick a template, name it, go. */
+function TemplatePicker({
+  onClose,
+  onCreate,
+}: {
+  onClose: () => void;
+  onCreate: (templateId: string, name: string) => Promise<void>;
+}) {
+  const [templates, setTemplates] = useState<FormTemplate[]>([]);
+  const [selected, setSelected] = useState('blank');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api.listTemplates().then(setTemplates).catch((e) => setError((e as Error).message));
+  }, []);
+
+  const chosen = templates.find((t) => t.id === selected);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div
+        className="max-h-[85vh] w-full max-w-[640px] overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="mb-1 text-[17px] font-bold">New form</h2>
+        <p className={ui.cx(ui.muted, 'mb-4 text-[13px]')}>
+          Start from a template — every field stays editable. Plugins can add templates via
+          the <code className={ui.codeInline}>forms.templates</code> filter.
+        </p>
+        <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {templates.map((t) => (
+            <button
+              key={t.id}
+              className={ui.cx(
+                'cursor-pointer rounded-lg border p-3 text-left transition-colors',
+                selected === t.id ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-muted',
+              )}
+              onClick={() => setSelected(t.id)}
+            >
+              <span className="text-[14px] font-bold">{t.name}</span>
+              <p className="m-0 mt-0.5 text-xs text-muted">{t.description}</p>
+              <p className="m-0 mt-1 text-[11px] text-muted">{t.fields.length ? `${t.fields.length} fields` : 'empty'}</p>
+            </button>
+          ))}
+        </div>
+        <div className={ui.fieldRow}>
+          <input
+            className={ui.cx(ui.field, ui.grow)}
+            placeholder={chosen && chosen.id !== 'blank' ? chosen.name : 'Form name'}
+            value={name}
+            autoFocus
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && !busy && submit()}
+          />
+          <button className={ui.btn} onClick={onClose}>Cancel</button>
+          <button className={ui.cx(ui.btn, ui.btnPrimary)} disabled={busy} onClick={submit}>
+            {busy ? 'Creating…' : 'Create form'}
+          </button>
+        </div>
+        {error && <p className={ui.errorText}>{error}</p>}
       </div>
     </div>
   );
+
+  function submit() {
+    setBusy(true);
+    setError('');
+    onCreate(selected, name.trim() || chosen?.name || 'Untitled form').catch((e) => {
+      setError((e as Error).message);
+      setBusy(false);
+    });
+  }
 }

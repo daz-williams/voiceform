@@ -34,14 +34,16 @@ export interface AppProps {
   formId: string;
   apiBase: string;
   fullPage?: boolean;
+  /** Prefilled values (e.g. hidden fields from query params). */
+  initialValues?: Record<string, unknown>;
 }
 
-export function App({ formId, apiBase, fullPage }: AppProps) {
+export function App({ formId, apiBase, fullPage, initialValues }: AppProps) {
   const [form, setForm] = useState<VoiceForm | null>(null);
   const [status, setStatus] = useState<Status>('loading');
   const [mode, setMode] = useState<'voice' | 'chat'>('voice');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [values, setValues] = useState<Record<string, unknown>>({});
+  const [values, setValues] = useState<Record<string, unknown>>(initialValues ?? {});
   const [interim, setInterim] = useState('');
   const [recentFields, setRecentFields] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
@@ -63,7 +65,7 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
   }, []);
 
   const messagesRef = useRef<ChatMessage[]>([]);
-  const valuesRef = useRef<Record<string, unknown>>({});
+  const valuesRef = useRef<Record<string, unknown>>(initialValues ?? {});
   const modeRef = useRef<'voice' | 'chat'>('voice');
   const listenRef = useRef<ListenHandle | null>(null);
   const submittedRef = useRef(false);

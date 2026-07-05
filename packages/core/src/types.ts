@@ -14,7 +14,32 @@ export type FieldType =
   | 'textarea'
   | 'select'
   | 'radio'
-  | 'checkbox';
+  | 'checkbox'
+  | 'rating' // 1..N stars (N from validation.max, default 5)
+  | 'yesno' // "Yes" | "No"
+  | 'url'
+  | 'hidden' // never asked or shown; prefilled via embed/query params
+  | 'section' // visual/conversational break — no value
+  | 'statement'; // the assistant says this without asking anything — no value
+
+/** When a field should be asked/shown, based on an earlier answer. */
+export interface FieldCondition {
+  /** The id of the field whose value drives the condition. */
+  field: string;
+  op: 'equals' | 'not-equals' | 'contains' | 'filled' | 'empty';
+  value?: string;
+}
+
+export interface FieldValidation {
+  /** Regular expression the (string) value must match. */
+  pattern?: string;
+  /** Minimum for numbers/ratings, minimum length for text. */
+  min?: number;
+  /** Maximum for numbers/ratings, maximum length for text. */
+  max?: number;
+  /** Shown/spoken when the value doesn't pass. */
+  message?: string;
+}
 
 export interface FormField {
   /** Machine key used in submissions, e.g. "full_name". */
@@ -27,6 +52,10 @@ export interface FormField {
   options?: string[];
   /** Extra guidance for the AI when asking about this field. */
   aiHint?: string;
+  /** Conditional logic: only ask/show when this condition holds. */
+  showIf?: FieldCondition;
+  /** Validation rules enforced by both the UI and the AI. */
+  validation?: FieldValidation;
 }
 
 export interface FormTheme {
@@ -120,11 +149,21 @@ export interface Presentation {
 
 export type InputMode = 'voice' | 'chat' | 'both';
 
+/** How the assistant carries itself in this form's conversations. */
+export interface Persona {
+  tone?: 'neutral' | 'professional' | 'friendly' | 'playful';
+  /** BCP-47-ish language the assistant should speak, e.g. "en", "de". */
+  language?: string;
+  /** Free-form additions to the system prompt. */
+  instructions?: string;
+}
+
 export interface FormSettings {
   /** Which interaction methods the visitor can use. */
   inputMode: InputMode;
   welcomeMessage: string;
   completionMessage: string;
+  persona?: Persona;
   /** Browser text-to-speech tuning. */
   voice: { rate: number; pitch: number; voiceName?: string };
   destinations: {
@@ -152,6 +191,8 @@ export interface VoiceForm {
   /** Per-form tweaks layered on top of the linked theme. */
   themeOverrides?: Partial<Presentation> & { tokens?: Partial<FormTheme> };
   settings: FormSettings;
+  /** Archived forms are hidden in the admin and stop accepting responses. */
+  archived?: boolean;
   /** Resolved presentation, attached by the server on public reads. */
   presentation?: Presentation;
   createdAt: string;

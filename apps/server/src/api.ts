@@ -13,6 +13,7 @@ import { converse } from './ai.js';
 import { createSpeechApi } from './speech/routes.js';
 import { createLlmApi } from './llm/routes.js';
 import { createThemesApi } from './themes/routes.js';
+import { fieldTypes, formTemplates } from './forms/templates.js';
 
 export function createApi(store: Store): Router {
   const api = Router();
@@ -29,6 +30,11 @@ export function createApi(store: Store): Router {
 
   api.get('/health', (_req, res) => res.json({ ok: true, name: 'voiceform', version: '0.1.0' }));
 
+  // ---- Builder metadata ----
+
+  api.get('/templates', async (_req, res) => res.json(await formTemplates()));
+  api.get('/fields/types', async (_req, res) => res.json(await fieldTypes()));
+
   // ---- Forms ----
 
   api.get('/forms', (_req, res) => {
@@ -39,9 +45,35 @@ export function createApi(store: Store): Router {
     res.json(forms);
   });
 
-  api.post('/forms', (req, res) => {
+  api.post('/forms', async (req, res) => {
     const body = req.body ?? {};
     const now = new Date().toISOString();
+
+    // Duplicate an existing form (`from`) or start from a template.
+    if (typeof body.from === 'string' && body.from) {
+      const source = store.getForm(body.from);
+      if (!source) return res.status(404).json({ error: 'Source form not found' });
+      const copy: VoiceForm = {
+        ...source,
+        id: `${source.id}-copy-${randomUUID().slice(0, 6)}`,
+        name: body.name || `${source.name} copy`,
+        archived: false,
+        createdAt: now,
+        updatedAt: now,
+      };
+      delete (copy as any).presentation;
+      return res.status(201).json(store.saveForm(copy));
+    }
+    if (typeof body.template === 'string' && body.template && body.template !== 'blank') {
+      const tpl = (await formTemplates()).find((t) => t.id === body.template);
+      if (!tpl) return res.status(404).json({ error: 'Template not found' });
+      body.fields = tpl.fields;
+      body.name = body.name || tpl.name;
+      if (tpl.welcomeMessage) {
+        body.settings = { ...(body.settings ?? {}), welcomeMessage: tpl.welcomeMessage };
+      }
+    }
+
     const form: VoiceForm = {
       id: body.id || slugify(body.name) || randomUUID(),
       name: body.name || 'Untitled form',
@@ -77,6 +109,7 @@ export function createApi(store: Store): Router {
       description: body.description ?? existing.description,
       fields: Array.isArray(body.fields) ? body.fields : existing.fields,
       theme: { ...existing.theme, ...(body.theme ?? {}) },
+      archived: 'archived' in body ? Boolean(body.archived) : existing.archived,
       // themeId: explicit null/'' unlinks; undefined leaves it alone.
       themeId:
         'themeId' in body ? (body.themeId || undefined) : existing.themeId,
@@ -99,6 +132,7 @@ export function createApi(store: Store): Router {
   api.post('/forms/:id/converse', async (req, res) => {
     const form = store.getForm(req.params.id);
     if (!form) return res.status(404).json({ error: 'Form not found' });
+    if (form.archived) return res.status(410).json({ error: 'This form is no longer accepting responses.' });
     const messages: ChatMessage[] = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const values: Record<string, unknown> = req.body?.values ?? {};
     try {
@@ -114,6 +148,7 @@ export function createApi(store: Store): Router {
   api.post('/forms/:id/submissions', async (req, res) => {
     const form = store.getForm(req.params.id);
     if (!form) return res.status(404).json({ error: 'Form not found' });
+    if (form.archived) return res.status(410).json({ error: 'This form is no longer accepting responses.' });
 
     let values: Record<string, unknown> = req.body?.values ?? {};
     const transcript: ChatMessage[] = Array.isArray(req.body?.transcript)

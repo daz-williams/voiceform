@@ -5,6 +5,13 @@ import type {
   FormField,
   VoiceForm,
 } from '../types.js';
+import {
+  isAskableField,
+  isEmptyValue,
+  isFieldVisible,
+  ratingMax,
+  validateFieldValue,
+} from '../fields.js';
 
 /**
  * The scripted provider makes Voiceform work out of the box with no API key.
@@ -21,7 +28,14 @@ export class ScriptedProvider implements AIProvider {
     messages: ChatMessage[],
     values: Record<string, unknown>
   ): Promise<ConverseResult> {
-    const pending = form.fields.filter((f) => isEmpty(values[f.id]));
+    // Only ask about visible, askable, still-empty fields — conditions are
+    // re-evaluated every turn, so answers can reveal follow-up questions.
+    const askable = (vals: Record<string, unknown>) =>
+      form.fields.filter(
+        (f) => isAskableField(f) && isFieldVisible(f, vals) && isEmptyValue(vals[f.id])
+      );
+
+    let pending = askable(values);
     const fieldUpdates: Record<string, unknown> = {};
     const last = messages[messages.length - 1];
 
@@ -31,7 +45,7 @@ export class ScriptedProvider implements AIProvider {
       const parsed = parseAnswer(field, last.content);
       if (parsed.ok) {
         fieldUpdates[field.id] = parsed.value;
-        pending.shift();
+        pending = askable({ ...values, ...fieldUpdates });
       } else {
         return { reply: parsed.retryMessage, fieldUpdates, done: false };
       }
@@ -44,12 +58,35 @@ export class ScriptedProvider implements AIProvider {
     const next = pending[0];
     const isFirstQuestion = messages.filter((m) => m.role === 'assistant').length === 0;
     const prefix = isFirstQuestion ? `${form.settings.welcomeMessage} ` : acknowledge(last);
-    return { reply: `${prefix}${questionFor(next)}`, fieldUpdates, done: false };
+    // Speak any statements sitting between the previous answer and the next
+    // question — "the AI says something without asking".
+    const statements = statementsBefore(form, next, { ...values, ...fieldUpdates });
+    return {
+      reply: `${prefix}${statements}${questionFor(next)}`,
+      fieldUpdates,
+      done: false,
+    };
   }
 }
 
-function isEmpty(v: unknown): boolean {
-  return v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+/** Statement fields directly preceding `next` (skipping sections/hidden). */
+function statementsBefore(
+  form: VoiceForm,
+  next: FormField,
+  values: Record<string, unknown>
+): string {
+  const idx = form.fields.indexOf(next);
+  const lines: string[] = [];
+  for (let i = idx - 1; i >= 0; i--) {
+    const f = form.fields[i];
+    if (f.type === 'statement') {
+      if (isFieldVisible(f, values)) lines.unshift(f.label);
+      continue;
+    }
+    if (f.type === 'section' || f.type === 'hidden') continue;
+    break; // stop at the previous real question
+  }
+  return lines.length ? `${lines.join(' ')} ` : '';
 }
 
 function acknowledge(last: ChatMessage | undefined): string {
@@ -65,6 +102,10 @@ function questionFor(field: FormField): string {
       return `What is your ${field.label.toLowerCase()}?`;
     case 'date':
       return `${stripPunctuation(field.label)}? Please give me a date.`;
+    case 'rating':
+      return `${stripPunctuation(field.label)}? Give me a number from 1 to ${ratingMax(field)}.`;
+    case 'yesno':
+      return `${stripPunctuation(field.label)}? Yes or no.`;
     default:
       return `${stripPunctuation(field.label)}?`;
   }
@@ -95,9 +136,13 @@ function parseAnswer(field: FormField, raw: string): Parsed {
       };
     }
     case 'number': {
-      const num = Number(text.replace(/[^\d.-]/g, ''));
-      if (!Number.isNaN(num)) return { ok: true, value: num };
-      return { ok: false, retryMessage: `I need a number for that one. ${questionFor(field)}` };
+      const num = parseSpokenNumber(text);
+      if (num === undefined) {
+        return { ok: false, retryMessage: `I need a number for that one. ${questionFor(field)}` };
+      }
+      const err = validateFieldValue(field, num);
+      if (err) return { ok: false, retryMessage: `${err} ${questionFor(field)}` };
+      return { ok: true, value: num };
     }
     case 'select':
     case 'radio': {
@@ -119,9 +164,45 @@ function parseAnswer(field: FormField, raw: string): Parsed {
         retryMessage: `I couldn't match that. You can pick one or more of: ${options.join(', ')}.`,
       };
     }
-    default:
+    case 'rating': {
+      const num = parseSpokenNumber(text);
+      if (num === undefined) {
+        return { ok: false, retryMessage: `I need a number from 1 to ${ratingMax(field)}.` };
+      }
+      const err = validateFieldValue(field, num);
+      if (err) return { ok: false, retryMessage: `${err} ${questionFor(field)}` };
+      return { ok: true, value: num };
+    }
+    case 'yesno': {
+      const lower = text.toLowerCase();
+      if (/\b(yes|yeah|yep|sure|correct|absolutely|of course|definitely)\b/.test(lower)) {
+        return { ok: true, value: 'Yes' };
+      }
+      if (/\b(no|nope|nah|negative|don't|do not)\b/.test(lower)) {
+        return { ok: true, value: 'No' };
+      }
+      return { ok: false, retryMessage: `Sorry — is that a yes or a no?` };
+    }
+    default: {
+      const err = validateFieldValue(field, text);
+      if (err) return { ok: false, retryMessage: `${err} ${questionFor(field)}` };
       return { ok: true, value: text };
+    }
   }
+}
+
+/** "4", "four stars", "a ten" → number; undefined when there's no number. */
+function parseSpokenNumber(text: string): number | undefined {
+  const digits = text.match(/-?\d+(\.\d+)?/);
+  if (digits) return Number(digits[0]);
+  const WORDS: Record<string, number> = {
+    zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
+    six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  };
+  for (const word of text.toLowerCase().split(/[^a-z]+/)) {
+    if (word in WORDS) return WORDS[word];
+  }
+  return undefined;
 }
 
 function matchOption(options: string[], text: string): string | undefined {

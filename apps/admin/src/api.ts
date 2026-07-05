@@ -8,6 +8,20 @@ export type ThemesIndex = {
   defaultThemeId: string | null;
 };
 
+export type FormTemplate = {
+  id: string;
+  name: string;
+  description: string;
+  fields: unknown[];
+};
+
+export type FieldTypeInfo = {
+  id: string;
+  label: string;
+  group: string;
+  hasOptions?: boolean;
+};
+
 export type FormWithCount = VoiceForm & { submissionCount?: number };
 
 export type SpeechProviderCard = SpeechProviderInfo & {
@@ -46,8 +60,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   listForms: () => request<FormWithCount[]>('/forms'),
   getForm: (id: string) => request<VoiceForm>(`/forms/${encodeURIComponent(id)}`),
-  createForm: (data: Partial<VoiceForm>) =>
+  createForm: (data: Partial<VoiceForm> & { template?: string; from?: string }) =>
     request<VoiceForm>('/forms', { method: 'POST', body: JSON.stringify(data) }),
+  listTemplates: () => request<FormTemplate[]>('/templates'),
+  listFieldTypes: () => request<FieldTypeInfo[]>('/fields/types'),
   updateForm: (id: string, data: Partial<VoiceForm>) =>
     request<VoiceForm>(`/forms/${encodeURIComponent(id)}`, {
       method: 'PUT',

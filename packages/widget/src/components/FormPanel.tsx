@@ -1,4 +1,13 @@
-import type { FormField, FormTheme, VoiceForm } from '@voiceform/core';
+import {
+  formProgress,
+  isFormComplete,
+  isFieldVisible,
+  ratingMax,
+  validateFieldValue,
+  type FormField,
+  type FormTheme,
+  type VoiceForm,
+} from '@voiceform/core';
 
 interface Props {
   form: VoiceForm;
@@ -14,14 +23,11 @@ interface Props {
  * The left half of the split screen: a live view of the real form. Fields
  * fill in (with a glow) as the AI extracts answers, and remain directly
  * editable — the visitor is always in control of the final values.
+ * Conditional fields appear/disappear as answers change.
  */
 export function FormPanel({ form, tokens, values, recentFields, done, onEdit, onSubmit }: Props) {
-  const requiredFilled = form.fields
-    .filter((f) => f.required)
-    .every((f) => {
-      const v = values[f.id];
-      return v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
-    });
+  const requiredFilled = isFormComplete(form, values);
+  const [answered, total] = formProgress(form, values);
 
   return (
     <div className="vf-form-panel">
@@ -36,19 +42,35 @@ export function FormPanel({ form, tokens, values, recentFields, done, onEdit, on
         )}
         <h1>{form.name}</h1>
         {form.description && <p>{form.description}</p>}
+        {total > 3 && (
+          <div className="vf-progress" role="progressbar" aria-valuenow={answered} aria-valuemax={total}>
+            <span style={{ width: `${total ? Math.round((answered / total) * 100) : 0}%` }} />
+          </div>
+        )}
       </header>
 
       <div className="vf-fields">
-        {form.fields.map((field) => (
-          <Field
-            key={field.id}
-            field={field}
-            value={values[field.id]}
-            recent={recentFields.has(field.id)}
-            disabled={done}
-            onEdit={onEdit}
-          />
-        ))}
+        {form.fields.map((field) => {
+          if (field.type === 'hidden' || field.type === 'statement') return null;
+          if (!isFieldVisible(field, values)) return null;
+          if (field.type === 'section') {
+            return (
+              <div key={field.id} className="vf-section">
+                <h2>{field.label}</h2>
+              </div>
+            );
+          }
+          return (
+            <Field
+              key={field.id}
+              field={field}
+              value={values[field.id]}
+              recent={recentFields.has(field.id)}
+              disabled={done}
+              onEdit={onEdit}
+            />
+          );
+        })}
       </div>
 
       <footer className="vf-form-footer">
@@ -84,6 +106,7 @@ function Field({
 }) {
   const filled =
     value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && value.length === 0);
+  const invalid = filled ? validateFieldValue(field, value) : null;
 
   return (
     <div className={`vf-field ${recent ? 'vf-recent' : ''} ${filled ? 'vf-filled' : ''}`}>
@@ -92,6 +115,7 @@ function Field({
         {field.required && <span className="vf-req"> *</span>}
       </label>
       <FieldInput field={field} value={value} disabled={disabled} onEdit={onEdit} />
+      {invalid && <p className="vf-field-error">{invalid}</p>}
     </div>
   );
 }
@@ -174,11 +198,53 @@ function FieldInput({
         </div>
       );
     }
+    case 'rating': {
+      const max = ratingMax(field);
+      const current = Number(value ?? 0);
+      return (
+        <div className="vf-rating" role="radiogroup" aria-label={field.label}>
+          {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              type="button"
+              disabled={disabled}
+              className={`vf-star ${current >= n ? 'vf-star-on' : ''}`}
+              aria-label={`${n} of ${max}`}
+              onClick={() => onEdit(field.id, n)}
+            >
+              ★
+            </button>
+          ))}
+        </div>
+      );
+    }
+    case 'yesno':
+      return (
+        <div className="vf-choices">
+          {['Yes', 'No'].map((o) => (
+            <label key={o} className={`vf-choice ${value === o ? 'vf-choice-on' : ''}`}>
+              <input
+                type="radio"
+                name={field.id}
+                disabled={disabled}
+                checked={value === o}
+                onChange={() => onEdit(field.id, o)}
+              />
+              {o}
+            </label>
+          ))}
+        </div>
+      );
     default:
       return (
         <input
           {...common}
-          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+          type={
+            field.type === 'number' ? 'number'
+            : field.type === 'date' ? 'date'
+            : field.type === 'url' ? 'url'
+            : 'text'
+          }
           value={String(value ?? '')}
           onChange={(e) =>
             onEdit(field.id, field.type === 'number' ? Number(e.target.value) : e.target.value)

@@ -158,6 +158,49 @@ export function ConversationTab({ settings, onChange }: { settings: FormSettings
       </div>
 
       <div className={ui.card}>
+        <h3 className={ui.cardTitle}>Persona</h3>
+        <p className={ui.muted}>How the assistant carries itself (applies to LLM-backed conversations).</p>
+        <div className={ui.settingRow}>
+          <label className={ui.settingLabel}>Tone</label>
+          {(['neutral', 'professional', 'friendly', 'playful'] as const).map((t) => (
+            <label key={t} className={ui.check}>
+              <input
+                className={ui.accent}
+                type="radio"
+                name="persona-tone"
+                checked={(settings.persona?.tone ?? 'neutral') === t}
+                onChange={() => onChange({ ...settings, persona: { ...settings.persona, tone: t } })}
+              />
+              {t[0].toUpperCase() + t.slice(1)}
+            </label>
+          ))}
+        </div>
+        <div className={ui.settingRow}>
+          <label className={ui.settingLabel}>Language</label>
+          <input
+            className={ui.field}
+            placeholder="auto (e.g. en, de, fr)"
+            value={settings.persona?.language ?? ''}
+            onChange={(e) =>
+              onChange({ ...settings, persona: { ...settings.persona, language: e.target.value || undefined } })
+            }
+          />
+        </div>
+        <div className={ui.settingCol}>
+          <label className={ui.settingColLabel}>Extra instructions for the assistant</label>
+          <textarea
+            className={ui.cx(ui.field, 'w-full resize-y')}
+            rows={2}
+            placeholder="e.g. Mention that we reply within one business day."
+            value={settings.persona?.instructions ?? ''}
+            onChange={(e) =>
+              onChange({ ...settings, persona: { ...settings.persona, instructions: e.target.value || undefined } })
+            }
+          />
+        </div>
+      </div>
+
+      <div className={ui.card}>
         <h3 className={ui.cardTitle}>Voice</h3>
         <div className={ui.settingRow}><label className={ui.settingLabel}>Speaking rate ({settings.voice.rate.toFixed(1)}×)</label>
           <input className={ui.accent} type="range" min="0.5" max="1.6" step="0.1" value={settings.voice.rate}

@@ -80,7 +80,7 @@ form on the right**, every change reflected instantly, nothing saved until "Publ
   - [x] 75/25 form-dominant and 25/75 AI-dominant
   - [x] 100% form with the AI as a floating chatbox (Intercom-style bubble)
   - [x] Fullscreen conversational mode (Typeform-style, one question at a time)
-  - [x] Mobile behaviour per layout (stack, sheet, or bubble)
+  - [x] Mobile behaviour per layout (stack or floating bubble)
 - [x] **Typography**: font family picker + custom stack, base size slider
 - [ ] Typography extras: bundled open-source fonts, type scale, heading/label weights
 - [x] **Colors**: full token palette (primary, backgrounds, surfaces, text, muted,
@@ -107,23 +107,25 @@ Once your theme is done you shouldn't wade through appearance settings to add a
 field. The form builder handles **structure and behaviour only**; it renders in
 whatever theme the form points at.
 
-- [ ] Split the current editor: Appearance tab moves out (→ Customizer), form editor
+- [x] Split the current editor: Appearance tab moves out (→ Customizer), form editor
       keeps fields, conversation, destinations, share
-- [ ] Drag-and-drop field reordering **(good first issue)**
-- [ ] New field types: rating/scale, yes-no, multi-select, file upload, address,
-      URL, hidden/computed, section break, statement (AI says something without
-      asking) — field types are pluggable via a `fields.types` filter
-- [ ] Conditional logic: show/skip fields based on earlier answers — and teach the
+- [x] Drag-and-drop field reordering **(good first issue)**
+- [x] New field types: rating/scale, yes/no, URL, hidden (prefilled via
+      `?vf_<id>=` or `data-values`), section break, statement — with a
+      `fields.types` filter and grouped type picker
+- [ ] More field types: file upload, address, computed fields
+- [x] Conditional logic: show/skip fields based on earlier answers — and teach the
       LLM prompt the rules so the *conversation* branches too
-- [ ] Multi-page / section forms with progress indication
-- [ ] Validation rules per field (regex, min/max, custom message) enforced by both
+- [x] Section breaks + a live progress bar on longer forms
+- [ ] True multi-page forms (one section per page)
+- [x] Validation rules per field (regex, min/max, custom message) enforced by both
       UI and AI
-- [ ] Form templates gallery: contact, lead-gen, survey, job application, booking,
+- [x] Form templates gallery: contact, lead-gen, survey, job application, booking,
       feedback **(good first issue)**
-- [ ] Duplicate form, archive form
-- [ ] Per-form conversation persona: tone (professional/friendly/playful), language,
+- [x] Duplicate form, archive form
+- [x] Per-form conversation persona: tone (professional/friendly/playful), language,
       custom system-prompt additions
-- [ ] Live test panel: talk to your draft form without leaving the builder
+- [x] Live test panel: talk to your draft form without leaving the builder
 
 ## M4 — Destinations & integrations marketplace
 

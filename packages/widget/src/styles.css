@@ -148,6 +148,29 @@
   background: color-mix(in srgb, var(--vf-primary) 18%, var(--vf-surface));
 }
 
+.vf-progress {
+  margin-top: 14px; height: 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--vf-text) 12%, transparent);
+  overflow: hidden;
+}
+.vf-progress span {
+  display: block; height: 100%; border-radius: 999px;
+  background: var(--vf-primary);
+  transition: width 0.4s ease;
+}
+.vf-section { margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--vf-text) 10%, transparent); padding-top: 16px; }
+.vf-section h2 { margin: 0; font-size: 15px; font-weight: 700; opacity: 0.8; }
+.vf-field-error { margin: 6px 0 0; font-size: 12px; color: var(--vf-error, #ff7675); }
+.vf-rating { display: flex; gap: 4px; }
+.vf-star {
+  font-size: 26px; line-height: 1; padding: 2px 4px;
+  background: transparent; border: none; cursor: pointer;
+  color: color-mix(in srgb, var(--vf-text) 25%, transparent);
+  transition: color 0.15s, transform 0.1s;
+}
+.vf-star:not(:disabled):hover { transform: scale(1.15); }
+.vf-star-on { color: var(--vf-primary); }
+
 .vf-form-footer { padding-top: 8px; }
 .vf-header-center { text-align: center; }
 .vf-header-center .vf-logo { margin-left: auto; margin-right: auto; }

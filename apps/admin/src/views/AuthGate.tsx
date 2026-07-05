@@ -57,7 +57,22 @@ export function AuthGate({ children }: { children: ReactNode }) {
     <div className="flex h-full items-center justify-center bg-app p-4">
       <div className="w-full max-w-[400px] rounded-xl border border-line bg-surface p-7 shadow-[var(--shadow-card)]">
         <div className="mb-5 flex items-center gap-2.5">
-          <img src={logo} alt="" className="size-8" />
+          {/* The logo asset is white; mask it so it reads dark blue on the
+              light card and white in dark mode. */}
+          <span
+            aria-hidden="true"
+            className="size-8 bg-[#1e3a8a] dark:bg-white"
+            style={{
+              WebkitMaskImage: `url(${logo})`,
+              maskImage: `url(${logo})`,
+              WebkitMaskRepeat: 'no-repeat',
+              maskRepeat: 'no-repeat',
+              WebkitMaskSize: 'contain',
+              maskSize: 'contain',
+              WebkitMaskPosition: 'center',
+              maskPosition: 'center',
+            }}
+          />
           <span className="flex text-lg tracking-wide text-body">
             <span className="font-bold">VOICE</span><span className="font-normal">FORM</span>
           </span>

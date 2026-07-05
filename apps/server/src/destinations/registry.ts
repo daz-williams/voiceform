@@ -205,6 +205,123 @@ const BUILTINS: DestinationEntry[] = [
   },
   {
     info: {
+      id: 'hubspot',
+      name: 'HubSpot',
+      vendor: 'HubSpot',
+      description: 'Create a CRM contact from each submission. Map form fields to HubSpot contact properties (email maps automatically).',
+      badges: ['API key', 'CRM'],
+      configFields: [
+        { key: 'apiKey', label: 'Private app token', type: 'password', required: true, hint: 'HubSpot → Settings → Integrations → Private apps. Needs the crm.objects.contacts.write scope.' },
+        MAPPING_FIELD,
+      ],
+      docsUrl: 'https://developers.hubspot.com/docs/api/crm/contacts',
+    },
+    async deliver(ctx) {
+      const properties: Record<string, string> = {};
+      for (const [k, v] of Object.entries(applyFieldMapping(ctx.submission.values, ctx.config.mapping))) {
+        properties[k] = Array.isArray(v) ? v.join('; ') : String(v ?? '');
+      }
+      const res = await fetch('https://api.hubapi.com/crm/v3/objects/contacts', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${ctx.config.apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ properties }),
+      });
+      // 409 = contact already exists for that email — that's a success for us.
+      if (!res.ok && res.status !== 409) {
+        throw new Error(`HubSpot responded ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      }
+    },
+  },
+  {
+    info: {
+      id: 'pipedrive',
+      name: 'Pipedrive',
+      vendor: 'Pipedrive',
+      description: 'Create a person for each submission (name/email/phone detected from your field types) with the full answers attached as a note.',
+      badges: ['API key', 'CRM'],
+      configFields: [
+        { key: 'domain', label: 'Company domain', type: 'text', required: true, placeholder: 'yourcompany', hint: 'The <domain> in https://<domain>.pipedrive.com' },
+        { key: 'apiToken', label: 'API token', type: 'password', required: true, hint: 'Pipedrive → Personal preferences → API.' },
+      ],
+      docsUrl: 'https://developers.pipedrive.com/docs/api/v1/Persons',
+    },
+    async deliver(ctx) {
+      const values = ctx.submission.values;
+      const byType = (t: string) => ctx.form.fields.find((f) => f.type === t && values[f.id]);
+      const nameField =
+        ctx.form.fields.find((f) => /name/i.test(f.id) && values[f.id]) ?? byType('text');
+      const base = `https://${ctx.config.domain}.pipedrive.com/api/v1`;
+      const person = await fetch(`${base}/persons?api_token=${encodeURIComponent(ctx.config.apiToken)}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: String(nameField ? values[nameField.id] : `${ctx.form.name} submission`),
+          email: byType('email') ? [String(values[byType('email')!.id])] : undefined,
+          phone: byType('phone') ? [String(values[byType('phone')!.id])] : undefined,
+        }),
+      });
+      if (!person.ok) throw new Error(`Pipedrive responded ${person.status}: ${(await person.text()).slice(0, 200)}`);
+      const personId = ((await person.json()) as any)?.data?.id;
+      if (personId) {
+        await fetch(`${base}/notes?api_token=${encodeURIComponent(ctx.config.apiToken)}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            person_id: personId,
+            content: `<b>${escapeHtml(ctx.form.name)}</b><br>${escapeHtml(submissionLines(ctx)).replace(/\n/g, '<br>')}`,
+          }),
+        });
+      }
+    },
+  },
+  {
+    info: {
+      id: 'notion',
+      name: 'Notion',
+      vendor: 'Notion',
+      description: 'Add a page to a Notion database for each submission — the answers become the page body, so it works with any database schema.',
+      badges: ['API key'],
+      configFields: [
+        { key: 'apiKey', label: 'Integration token', type: 'password', required: true, hint: 'notion.so/my-integrations → new internal integration, then share your database with it.' },
+        { key: 'databaseId', label: 'Database ID', type: 'text', required: true, placeholder: '32-char id from the database URL' },
+        { key: 'titleProperty', label: 'Title property name', type: 'text', placeholder: 'Name' },
+      ],
+      docsUrl: 'https://developers.notion.com/reference/post-page',
+    },
+    async deliver(ctx) {
+      const mapped = applyFieldMapping(ctx.submission.values, ctx.config.mapping);
+      const children = Object.entries(mapped).map(([k, v]) => ({
+        object: 'block',
+        type: 'paragraph',
+        paragraph: {
+          rich_text: [
+            { type: 'text', text: { content: `${k}: ` }, annotations: { bold: true } },
+            { type: 'text', text: { content: (Array.isArray(v) ? v.join(', ') : String(v ?? '')).slice(0, 1900) } },
+          ],
+        },
+      }));
+      const res = await fetch('https://api.notion.com/v1/pages', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${ctx.config.apiKey}`,
+          'content-type': 'application/json',
+          'Notion-Version': '2022-06-28',
+        },
+        body: JSON.stringify({
+          parent: { database_id: ctx.config.databaseId },
+          properties: {
+            [ctx.config.titleProperty || 'Name']: {
+              title: [{ text: { content: `${ctx.form.name} — ${ctx.submission.createdAt.slice(0, 16).replace('T', ' ')}` } }],
+            },
+          },
+          children,
+        }),
+      });
+      if (!res.ok) throw new Error(`Notion responded ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    },
+  },
+  {
+    info: {
       id: 'airtable',
       name: 'Airtable',
       vendor: 'Airtable',

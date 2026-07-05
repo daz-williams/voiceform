@@ -12,6 +12,37 @@ services:
     networks:
       - dazuk
 
+  # Optional: self-hosted Whisper STT on the local GPU. Activate it in
+  # Admin -> Speech to text -> "Whisper (self-hosted)" with URL http://whisper:9000
+  whisper:
+    image: ghcr.io/ggml-org/whisper.cpp:main-cuda
+    container_name: voiceform-whisper
+    restart: unless-stopped
+    entrypoint: ["/app/build/bin/whisper-server"]
+    command:
+      - "--model"
+      - "/models/ggml-large-v3-turbo-q5_0.bin"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "9000"
+      - "--convert"
+    volumes:
+      - ./models:/models:ro
+    # The image ships a CUDA "compat" driver that breaks on GeForce cards —
+    # drop it from the library path so the host driver is used instead.
+    environment:
+      LD_LIBRARY_PATH: /usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64
+    networks:
+      - dazuk
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
 # Joins the existing dazuk stack's network so the named Cloudflare tunnel
 # (dazuk-cloudflared-1) can reach this app as http://voiceform-app:4000.
 # Wire the domain in Cloudflare Zero Trust -> Networks -> Tunnels ->

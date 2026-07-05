@@ -9,9 +9,11 @@ import {
 } from '@voiceform/core';
 import type { Store } from './db.js';
 import { converse } from './ai.js';
+import { createSpeechApi } from './speech/routes.js';
 
 export function createApi(store: Store): Router {
   const api = Router();
+  api.use(createSpeechApi(store));
   api.use(json({ limit: '1mb' }));
 
   api.get('/health', (_req, res) => res.json({ ok: true, name: 'voiceform', version: '0.1.0' }));

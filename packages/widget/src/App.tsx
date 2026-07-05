@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ChatMessage, ConverseResult, VoiceForm } from '@voiceform/core';
+import type { ChatMessage, ConverseResult, PublicSpeechConfig, VoiceForm } from '@voiceform/core';
 import { FormPanel } from './components/FormPanel.js';
 import { VoicePanel } from './components/VoicePanel.js';
 import { ChatPanel } from './components/ChatPanel.js';
-import { listen, speak, speechSupport, stopSpeaking, type ListenHandle } from './speech.js';
+import {
+  listen,
+  recordUtterance,
+  speak,
+  speakServer,
+  speechSupport,
+  stopSpeaking,
+  type ListenHandle,
+} from './speech.js';
 
 export type Status =
   | 'loading'
@@ -37,18 +45,28 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
   const listenRef = useRef<ListenHandle | null>(null);
   const submittedRef = useRef(false);
   const support = useRef(speechSupport());
+  const speechCfgRef = useRef<PublicSpeechConfig>({ stt: 'browser', tts: 'browser' });
 
   modeRef.current = mode;
 
+  function voiceAvailable(): boolean {
+    return speechCfgRef.current.stt === 'server' ? support.current.recording : support.current.stt;
+  }
+
   useEffect(() => {
-    fetch(`${apiBase}/api/forms/${encodeURIComponent(formId)}`)
-      .then((r) => {
+    Promise.all([
+      fetch(`${apiBase}/api/forms/${encodeURIComponent(formId)}`).then((r) => {
         if (!r.ok) throw new Error(`Form "${formId}" not found`);
         return r.json();
-      })
-      .then((f: VoiceForm) => {
+      }),
+      fetch(`${apiBase}/api/speech/config`)
+        .then((r) => (r.ok ? r.json() : { stt: 'browser', tts: 'browser' }))
+        .catch(() => ({ stt: 'browser', tts: 'browser' })),
+    ])
+      .then(([f, cfg]: [VoiceForm, PublicSpeechConfig]) => {
+        speechCfgRef.current = cfg;
         setForm(f);
-        const wantsVoice = f.settings.inputMode !== 'chat' && support.current.stt;
+        const wantsVoice = f.settings.inputMode !== 'chat' && voiceAvailable();
         setMode(wantsVoice ? 'voice' : 'chat');
         modeRef.current = wantsVoice ? 'voice' : 'chat';
         if (wantsVoice) {
@@ -58,7 +76,7 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
           void converseTurn(f, []);
         }
       })
-      .catch((e) => {
+      .catch((e: Error) => {
         setError(String(e.message ?? e));
         setStatus('error');
       });
@@ -98,17 +116,17 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
 
       if (result.done) {
         await submit(f);
-        if (modeRef.current === 'voice' && support.current.tts) {
+        if (modeRef.current === 'voice') {
           setStatus('speaking');
-          await speak(result.reply, f.settings.voice);
+          await sayAloud(f, result.reply);
         }
         setStatus('done');
         return;
       }
 
-      if (modeRef.current === 'voice' && support.current.tts) {
+      if (modeRef.current === 'voice') {
         setStatus('speaking');
-        await speak(result.reply, f.settings.voice);
+        await sayAloud(f, result.reply);
         if (modeRef.current === 'voice') startListening(f);
         else setStatus('idle');
       } else {
@@ -120,21 +138,49 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
     }
   }
 
+  /** Speak a reply with the active TTS: server provider first, browser fallback. */
+  async function sayAloud(f: VoiceForm, text: string): Promise<void> {
+    if (speechCfgRef.current.tts === 'server') {
+      const ok = await speakServer(apiBase, text);
+      if (ok) return;
+    }
+    if (support.current.tts) await speak(text, f.settings.voice);
+  }
+
   function startListening(f: VoiceForm) {
-    if (!support.current.stt) return setStatus('idle');
+    if (!voiceAvailable()) return setStatus('idle');
     setInterim('');
     setStatus('listening');
-    listenRef.current = listen({
-      onInterim: setInterim,
-      onFinal: (text) => {
-        setInterim('');
-        handleUserInput(f, text);
-      },
-      onEnd: () => {
-        setInterim('');
-        setStatus('idle'); // heard nothing — wait for a mic tap
-      },
-    });
+    if (speechCfgRef.current.stt === 'server') {
+      listenRef.current = recordUtterance({
+        apiBase,
+        onFinal: (text) => {
+          setInterim('');
+          handleUserInput(f, text);
+        },
+        onEnd: () => {
+          setInterim('');
+          setStatus('idle'); // heard nothing — wait for a mic tap
+        },
+        onError: (message) => {
+          setInterim('');
+          setError(message);
+          setStatus('idle');
+        },
+      });
+    } else {
+      listenRef.current = listen({
+        onInterim: setInterim,
+        onFinal: (text) => {
+          setInterim('');
+          handleUserInput(f, text);
+        },
+        onEnd: () => {
+          setInterim('');
+          setStatus('idle'); // heard nothing — wait for a mic tap
+        },
+      });
+    }
   }
 
   function handleUserInput(f: VoiceForm, text: string) {
@@ -218,8 +264,8 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
     fontFamily: theme.fontFamily,
   } as React.CSSProperties;
 
-  const allowVoice = form.settings.inputMode !== 'chat' && support.current.stt;
-  const allowChat = form.settings.inputMode !== 'voice' || !support.current.stt;
+  const allowVoice = form.settings.inputMode !== 'chat' && voiceAvailable();
+  const allowChat = form.settings.inputMode !== 'voice' || !voiceAvailable();
 
   return (
     <div className={`vf-shell ${fullPage ? 'vf-fullpage' : ''}`} style={style}>

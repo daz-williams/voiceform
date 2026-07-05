@@ -102,6 +102,23 @@ built-ins work, plugins work.
 | `email.send`            | action | `({ to, subject, text, … })`       |
 | `ai.provider`           | filter | `(provider, store) → provider`     |
 | `converse.result`       | filter | `(result, form) → result`          |
+| `speech.providers`      | filter | `(providers[]) → providers[]`      |
+
+## Speech providers (STT / TTS)
+
+Speech is a marketplace, not a setting. Each provider ships a descriptor (rendered as a
+card in *Admin → Speech to text / Text to speech*) plus, for server-side providers, an
+implementation (`apps/server/src/speech/registry.ts`). Built-ins: browser speech
+(client-side, zero config), self-hosted whisper.cpp, Deepgram, OpenAI, ElevenLabs.
+Plugins append vendors via the `speech.providers` filter and appear in the admin
+automatically.
+
+Server-side STT flow: the widget records one utterance with `MediaRecorder` (end of
+speech detected via audio levels), POSTs it to `/api/stt`, and the active provider
+transcribes it. This also makes voice work in Firefox/Safari, which lack the Web
+Speech API. Server-side TTS mirrors it: `/api/tts` returns synthesized audio. The
+widget learns which paths are active from `GET /api/speech/config` (never secrets);
+API keys stay in the server's settings store and are never echoed back to the admin UI.
 
 ## The widget as an embeddable guest
 

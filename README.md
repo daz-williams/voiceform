@@ -76,6 +76,10 @@ experience with no code:
   rate and pitch.
 - **Destinations** — submissions always land in the local database; add a webhook URL
   (Zapier, n8n, Make, your API) or an email notification.
+- **Speech to text / Text to speech** — a provider marketplace: browser speech (free,
+  zero setup), self-hosted Whisper on your own GPU, Deepgram, OpenAI, ElevenLabs — pick
+  a vendor, paste a key if it needs one, click activate. Plugins can register new
+  vendors via the `speech.providers` filter.
 - **Submissions** — browse results with full conversation transcripts, export CSV.
 - **Share & Embed** — copy the public link, script embed, or iframe.
 
@@ -104,7 +108,8 @@ export default {
 
 Hook points today: `server.started`, `submission.beforeSave` (filter),
 `submission.created`, `email.send`, `ai.provider` (filter — swap in any LLM),
-`converse.result` (filter). A working example ships in
+`converse.result` (filter), `speech.providers` (filter — add STT/TTS vendors to the
+marketplace). A working example ships in
 [`plugins/example-logger.mjs`](plugins/example-logger.mjs).
 
 ## Architecture
@@ -136,7 +141,8 @@ Design principles (the details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE
 
 ## Roadmap
 
-- [ ] Cloud STT/TTS providers (Whisper, ElevenLabs) as plugins for premium voices
+- [x] STT/TTS provider marketplace (browser, self-hosted Whisper, Deepgram, OpenAI, ElevenLabs)
+- [ ] Streaming STT for lower voice latency
 - [ ] More AI providers (OpenAI, Gemini, local models via Ollama) via the `ai.provider` filter
 - [ ] Theme marketplace format & community theme directory
 - [ ] Multi-page / conditional-logic forms

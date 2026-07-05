@@ -3,11 +3,14 @@ import { FormsList } from './views/FormsList.js';
 import { FormEditor } from './views/FormEditor.js';
 import { Submissions } from './views/Submissions.js';
 import { Settings } from './views/Settings.js';
+import { SpeechMarketplace } from './views/SpeechMarketplace.js';
 
 export type View =
   | { name: 'forms' }
   | { name: 'editor'; formId: string }
   | { name: 'submissions'; formId: string }
+  | { name: 'stt' }
+  | { name: 'tts' }
   | { name: 'settings' };
 
 export function App() {
@@ -22,11 +25,25 @@ export function App() {
         </div>
         <nav>
           <button
-            className={view.name !== 'settings' ? 'active' : ''}
+            className={['forms', 'editor', 'submissions'].includes(view.name) ? 'active' : ''}
             onClick={() => setView({ name: 'forms' })}
           >
             ▤ Forms
           </button>
+          <div className="nav-section">Voice</div>
+          <button
+            className={view.name === 'stt' ? 'active' : ''}
+            onClick={() => setView({ name: 'stt' })}
+          >
+            ◉ Speech to text
+          </button>
+          <button
+            className={view.name === 'tts' ? 'active' : ''}
+            onClick={() => setView({ name: 'tts' })}
+          >
+            ♪ Text to speech
+          </button>
+          <div className="nav-section">System</div>
           <button
             className={view.name === 'settings' ? 'active' : ''}
             onClick={() => setView({ name: 'settings' })}
@@ -47,6 +64,8 @@ export function App() {
         {view.name === 'submissions' && (
           <Submissions formId={view.formId} onNavigate={setView} />
         )}
+        {view.name === 'stt' && <SpeechMarketplace kind="stt" />}
+        {view.name === 'tts' && <SpeechMarketplace kind="tts" />}
         {view.name === 'settings' && <Settings />}
       </main>
     </div>

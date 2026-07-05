@@ -1,6 +1,13 @@
-import type { Submission, VoiceForm } from '@voiceform/core';
+import type { SpeechProviderInfo, Submission, VoiceForm } from '@voiceform/core';
 
 export type FormWithCount = VoiceForm & { submissionCount?: number };
+
+export type SpeechProviderCard = SpeechProviderInfo & {
+  active: boolean;
+  configured?: boolean;
+  hasSecrets: boolean;
+  config: Record<string, string>;
+};
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -28,6 +35,12 @@ export const api = {
     request<void>(`/forms/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listSubmissions: (formId: string) =>
     request<Submission[]>(`/forms/${encodeURIComponent(formId)}/submissions`),
+  getSpeechProviders: () => request<{ stt: SpeechProviderCard[]; tts: SpeechProviderCard[] }>('/speech/providers'),
+  saveSpeech: (kind: 'stt' | 'tts', provider: string, config: Record<string, string>) =>
+    request<{ ok: boolean }>(`/speech/${kind}`, {
+      method: 'PUT',
+      body: JSON.stringify({ provider, config }),
+    }),
   getSettings: () => request<Record<string, string | boolean>>('/settings'),
   saveSettings: (settings: Record<string, string>) =>
     request<{ ok: boolean }>('/settings', { method: 'PUT', body: JSON.stringify(settings) }),

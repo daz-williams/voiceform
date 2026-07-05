@@ -13,6 +13,10 @@ export function speechSupport() {
   return {
     stt: Boolean(RecognitionCtor),
     tts: typeof window !== 'undefined' && 'speechSynthesis' in window,
+    recording:
+      typeof window !== 'undefined' &&
+      typeof MediaRecorder !== 'undefined' &&
+      Boolean(navigator.mediaDevices?.getUserMedia),
   };
 }
 
@@ -74,6 +78,152 @@ export function listen(opts: {
   };
 }
 
+/**
+ * Server-side STT path: record one utterance with the microphone, detecting
+ * end-of-speech via audio levels, then POST it to /api/stt for transcription.
+ * Works in every browser with MediaRecorder (Chrome, Firefox, Safari, Edge).
+ */
+export function recordUtterance(opts: {
+  apiBase: string;
+  onLevel?: (level: number) => void;
+  onFinal: (text: string) => void;
+  onEnd: () => void;
+  onError: (message: string) => void;
+}): ListenHandle {
+  let cancelled = false;
+  let cleanupFns: Array<() => void> = [];
+
+  (async () => {
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      if (!cancelled) opts.onError('Microphone access was denied.');
+      return;
+    }
+    cleanupFns.push(() => stream.getTracks().forEach((t) => t.stop()));
+    if (cancelled) return runCleanup();
+
+    const ctx = new AudioContext();
+    cleanupFns.push(() => void ctx.close().catch(() => undefined));
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+
+    const recorder = new MediaRecorder(stream);
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.start(250);
+
+    // End-of-utterance detection: wait for speech to start, then stop after
+    // a stretch of silence. Give up if nothing is said at all.
+    const SILENCE_MS = 1300;
+    const MAX_UTTERANCE_MS = 25000;
+    const NO_SPEECH_TIMEOUT_MS = 8000;
+    const startedAt = Date.now();
+    let speechStarted = false;
+    let lastLoudAt = Date.now();
+
+    const timer = setInterval(() => {
+      if (cancelled) return;
+      analyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+      const rms = Math.sqrt(sum / samples.length);
+      opts.onLevel?.(Math.min(1, rms * 8));
+
+      const now = Date.now();
+      if (rms > 0.015) {
+        speechStarted = true;
+        lastLoudAt = now;
+      }
+      const done =
+        (speechStarted && now - lastLoudAt > SILENCE_MS) ||
+        now - startedAt > MAX_UTTERANCE_MS ||
+        (!speechStarted && now - startedAt > NO_SPEECH_TIMEOUT_MS);
+      if (done) finish();
+    }, 100);
+    cleanupFns.push(() => clearInterval(timer));
+
+    async function finish() {
+      clearInterval(timer);
+      const stopped = new Promise<void>((resolve) => {
+        recorder.onstop = () => resolve();
+      });
+      recorder.stop();
+      await stopped;
+      const heard = speechStarted;
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      runCleanup();
+      if (cancelled) return;
+      if (!heard || blob.size < 1000) return opts.onEnd();
+
+      try {
+        const res = await fetch(`${opts.apiBase}/api/stt`, {
+          method: 'POST',
+          headers: { 'content-type': blob.type || 'audio/webm' },
+          body: blob,
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error((body as any).error || `Transcription failed (${res.status})`);
+        }
+        const { text } = (await res.json()) as { text: string };
+        if (cancelled) return;
+        if (text) opts.onFinal(text);
+        else opts.onEnd();
+      } catch (e) {
+        if (!cancelled) opts.onError((e as Error).message);
+      }
+    }
+
+    cleanupFns.push(() => {
+      if (recorder.state !== 'inactive') recorder.stop();
+    });
+  })();
+
+  function runCleanup() {
+    cleanupFns.forEach((fn) => fn());
+    cleanupFns = [];
+  }
+
+  return {
+    stop: () => {
+      cancelled = true;
+      runCleanup();
+    },
+  };
+}
+
+let currentAudio: HTMLAudioElement | null = null;
+
+/** Server-side TTS path: fetch synthesized audio and play it. */
+export async function speakServer(apiBase: string, text: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${apiBase}/api/tts`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok) return false;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    await new Promise<void>((resolve) => {
+      const audio = new Audio(url);
+      currentAudio = audio;
+      audio.onended = () => resolve();
+      audio.onerror = () => resolve();
+      audio.play().catch(() => resolve());
+    });
+    URL.revokeObjectURL(url);
+    currentAudio = null;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function speak(
   text: string,
   opts: { rate?: number; pitch?: number; voiceName?: string } = {}
@@ -96,4 +246,8 @@ export function speak(
 
 export function stopSpeaking(): void {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+  }
 }

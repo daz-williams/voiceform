@@ -26,9 +26,18 @@ export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
     onNavigate({ name: 'editor', formId: copy.id });
   }
 
-  async function setArchived(id: string, archived: boolean) {
-    await api.updateForm(id, { archived } as any);
-    load();
+  async function setArchived(form: FormWithCount, archived: boolean) {
+    const ok = confirm(
+      archived
+        ? `Archive "${form.name}"? It stops accepting responses and moves out of this list. You can restore it any time.`
+        : `Restore "${form.name}"? It becomes live and starts accepting responses again.`
+    );
+    if (!ok) return;
+    await api.updateForm(form.id, { archived } as any);
+    const fresh = await api.listForms();
+    setForms(fresh);
+    // Restored the last archived form? Don't strand the user on an empty page.
+    if (!archived && !fresh.some((f) => f.archived)) setShowArchived(false);
   }
 
   if (error) return <div className={ui.page}><p className={ui.errorText}>{error}</p></div>;
@@ -41,14 +50,23 @@ export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
   return (
     <div className={ui.page}>
       <header className={ui.pageHeader}>
-        <h1 className={ui.pageTitle}>Forms</h1>
-        <div className={ui.headerActions}>
-          {archived.length > 0 && (
-            <button className={ui.btn} onClick={() => setShowArchived((s) => !s)}>
-              {showArchived ? `← Active (${active.length})` : `Archived (${archived.length})`}
+        <div className={ui.headerGroup}>
+          {showArchived && (
+            <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => setShowArchived(false)}>
+              ← Forms
             </button>
           )}
-          <button className={ui.cx(ui.btn, ui.btnPrimary)} onClick={() => setPicker(true)}>+ New form</button>
+          <h1 className={ui.pageTitle}>{showArchived ? 'Archived forms' : 'Forms'}</h1>
+        </div>
+        <div className={ui.headerActions}>
+          {!showArchived && archived.length > 0 && (
+            <button className={ui.btn} onClick={() => setShowArchived(true)}>
+              Archived ({archived.length})
+            </button>
+          )}
+          {!showArchived && (
+            <button className={ui.cx(ui.btn, ui.btnPrimary)} onClick={() => setPicker(true)}>+ New form</button>
+          )}
         </div>
       </header>
 
@@ -77,7 +95,7 @@ export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
               <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => duplicate(form.id)}>
                 Duplicate
               </button>
-              <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => setArchived(form.id, !form.archived)}>
+              <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => setArchived(form, !form.archived)}>
                 {form.archived ? 'Restore' : 'Archive'}
               </button>
               {form.archived && (

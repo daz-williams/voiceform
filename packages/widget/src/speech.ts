@@ -98,7 +98,16 @@ export function recordUtterance(opts: {
   (async () => {
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Echo cancellation stops the mic re-capturing the assistant's own
+      // voice; noise suppression + AGC give the STT model cleaner audio.
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+        },
+      });
     } catch {
       if (!cancelled) opts.onError('Microphone access was denied.');
       return;
@@ -113,7 +122,7 @@ export function recordUtterance(opts: {
     ctx.createMediaStreamSource(stream).connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
 
-    const recorder = new MediaRecorder(stream);
+    const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 128_000 });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     recorder.start(250);

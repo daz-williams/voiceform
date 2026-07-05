@@ -27,6 +27,10 @@ services:
       - "--port"
       - "9000"
       - "--convert"
+      # Beam search: considers multiple decodings, noticeably better on short
+      # answers and names than greedy decoding, at a small latency cost.
+      - "--beam-size"
+      - "5"
     volumes:
       - ./models:/models:ro
     # The image ships a CUDA "compat" driver that breaks on GeForce cards —

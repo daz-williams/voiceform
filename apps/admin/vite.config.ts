@@ -5,6 +5,11 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   base: '/admin/',
   plugins: [react(), tailwindcss()],
+  build: {
+    // The dev container serves dist/ live while `--watch` rebuilds it. Never
+    // empty the dir mid-rebuild or /admin 404s for anyone browsing right then.
+    emptyOutDir: false,
+  },
   server: {
     port: 5173,
     proxy: {

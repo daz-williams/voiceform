@@ -83,11 +83,20 @@ if (existsSync(widgetDist)) {
   );
 }
 
-if (existsSync(adminDist)) {
-  app.use('/admin', express.static(adminDist));
-  // SPA fallback so /admin/* routes resolve to the app shell.
-  app.get('/admin/*', (_req, res) => res.sendFile(path.join(adminDist, 'index.html')));
-}
+// Registered unconditionally: in the dev container the dist can appear (or be
+// mid-rebuild) after boot, and a missing index.html must degrade gracefully
+// rather than crash the request with ENOENT.
+app.use('/admin', express.static(adminDist));
+app.get('/admin/*', (_req, res) => {
+  res.sendFile(path.join(adminDist, 'index.html'), (err) => {
+    if (err && !res.headersSent) {
+      res
+        .status(503)
+        .setHeader('Retry-After', '2')
+        .send('Admin is rebuilding — refresh in a moment.');
+    }
+  });
+});
 
 // Public form page: the split-screen voice experience for a single form.
 app.get('/f/:id', (req, res) => {

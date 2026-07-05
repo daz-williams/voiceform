@@ -27,7 +27,7 @@
   --color-body: var(--c-body);
   --color-muted: var(--c-muted);
   --color-line: var(--c-line);
-  --color-accent: #6c5ce7;
+  --color-accent: var(--c-accent);
   --color-accent-soft: #b3a8ff;
   --color-danger: #ef5f5f;
   --color-success: #16b881;
@@ -48,6 +48,9 @@
   --c-body: #1f2430;
   --c-muted: #989eaa;
   --c-line: #e6e8ec;
+  /* Accent (hover borders, active rings, selected states) matches the
+     sidebar canvas in light mode for a monochrome, editorial feel. */
+  --c-accent: #233241;
 
   --shadow-card: 0 1px 2px rgba(16, 18, 27, 0.04);
   color-scheme: light;
@@ -60,6 +63,8 @@
   --c-body: #eceef4;
   --c-muted: #9aa0b4;
   --c-line: #262b38;
+  /* The light-mode navy accent would disappear on dark surfaces. */
+  --c-accent: #6c5ce7;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
   color-scheme: dark;

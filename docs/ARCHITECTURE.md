@@ -103,6 +103,7 @@ built-ins work, plugins work.
 | `ai.provider`           | filter | `(provider, store) → provider`     |
 | `converse.result`       | filter | `(result, form) → result`          |
 | `speech.providers`      | filter | `(providers[]) → providers[]`      |
+| `llm.providers`         | filter | `(providers[]) → providers[]`      |
 
 ## Speech providers (STT / TTS)
 

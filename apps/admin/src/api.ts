@@ -1,10 +1,16 @@
-import type { SpeechProviderInfo, Submission, VoiceForm } from '@voiceform/core';
+import type { LlmProviderInfo, SpeechProviderInfo, Submission, VoiceForm } from '@voiceform/core';
 
 export type FormWithCount = VoiceForm & { submissionCount?: number };
 
 export type SpeechProviderCard = SpeechProviderInfo & {
   active: boolean;
   configured?: boolean;
+  hasSecrets: boolean;
+  config: Record<string, string>;
+};
+
+export type LlmProviderCard = LlmProviderInfo & {
+  active: boolean;
   hasSecrets: boolean;
   config: Record<string, string>;
 };
@@ -41,6 +47,9 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ provider, config }),
     }),
+  getLlmProviders: () => request<LlmProviderCard[]>('/llm/providers'),
+  saveLlm: (provider: string, config: Record<string, string>) =>
+    request<{ ok: boolean }>('/llm', { method: 'PUT', body: JSON.stringify({ provider, config }) }),
   getSettings: () => request<Record<string, string | boolean>>('/settings'),
   saveSettings: (settings: Record<string, string>) =>
     request<{ ok: boolean }>('/settings', { method: 'PUT', body: JSON.stringify(settings) }),

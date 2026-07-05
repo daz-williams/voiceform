@@ -4,11 +4,13 @@ import { FormEditor } from './views/FormEditor.js';
 import { Submissions } from './views/Submissions.js';
 import { Settings } from './views/Settings.js';
 import { SpeechMarketplace } from './views/SpeechMarketplace.js';
+import { LlmSettings } from './views/LlmSettings.js';
 
 export type View =
   | { name: 'forms' }
   | { name: 'editor'; formId: string }
   | { name: 'submissions'; formId: string }
+  | { name: 'llm' }
   | { name: 'stt' }
   | { name: 'tts' }
   | { name: 'settings' };
@@ -29,6 +31,13 @@ export function App() {
             onClick={() => setView({ name: 'forms' })}
           >
             ▤ Forms
+          </button>
+          <div className="nav-section">AI Model</div>
+          <button
+            className={view.name === 'llm' ? 'active' : ''}
+            onClick={() => setView({ name: 'llm' })}
+          >
+            ✦ LLM Settings
           </button>
           <div className="nav-section">Voice</div>
           <button
@@ -64,6 +73,7 @@ export function App() {
         {view.name === 'submissions' && (
           <Submissions formId={view.formId} onNavigate={setView} />
         )}
+        {view.name === 'llm' && <LlmSettings />}
         {view.name === 'stt' && <SpeechMarketplace kind="stt" />}
         {view.name === 'tts' && <SpeechMarketplace kind="tts" />}
         {view.name === 'settings' && <Settings />}

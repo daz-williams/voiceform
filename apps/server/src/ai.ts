@@ -1,5 +1,4 @@
 import {
-  AnthropicProvider,
   ScriptedProvider,
   hooks,
   type AIProvider,
@@ -8,22 +7,26 @@ import {
   type VoiceForm,
 } from '@voiceform/core';
 import type { Store } from './db.js';
+import { getLlmProvider } from './llm/registry.js';
+import { getLlmSelection } from './llm/routes.js';
 
 const scripted = new ScriptedProvider();
 
 /**
- * Picks the AI provider for a conversation turn.
- * Priority: admin settings -> ANTHROPIC_API_KEY env var -> scripted fallback.
- * The 'ai.provider' filter lets plugins substitute any other model.
+ * Picks the AI provider for a conversation turn from the LLM marketplace
+ * selection (Admin -> AI Model -> LLM Settings). The 'ai.provider' filter
+ * lets plugins substitute anything else.
  */
 export async function resolveProvider(store: Store): Promise<AIProvider> {
-  const configured = store.getSetting('ai.provider') ?? 'auto';
-  const apiKey = store.getSetting('ai.anthropicApiKey') || process.env.ANTHROPIC_API_KEY || '';
-  const model = store.getSetting('ai.model') || undefined;
-
+  const selection = getLlmSelection(store);
+  const entry = await getLlmProvider(selection.provider);
   let provider: AIProvider = scripted;
-  if (configured !== 'scripted' && apiKey) {
-    provider = new AnthropicProvider({ apiKey, model });
+  if (entry) {
+    try {
+      provider = entry.create(selection.config);
+    } catch (err) {
+      console.error(`  [ai] could not create provider "${selection.provider}":`, err);
+    }
   }
   return hooks.applyFilters<AIProvider>('ai.provider', provider, store);
 }

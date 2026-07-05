@@ -1,6 +1,10 @@
 export * from './types.js';
 export * from './hooks.js';
 export * from './speech.js';
+export * from './llm.js';
 export { ScriptedProvider } from './providers/scripted.js';
-export { AnthropicProvider, parseModelJson } from './providers/anthropic.js';
+export { AnthropicProvider } from './providers/anthropic.js';
 export type { AnthropicProviderOptions } from './providers/anthropic.js';
+export { OpenAICompatProvider } from './providers/openaiCompat.js';
+export type { OpenAICompatOptions } from './providers/openaiCompat.js';
+export { buildSystemPrompt, parseModelJson, FIRST_TURN_SEED } from './providers/prompt.js';

@@ -76,6 +76,10 @@ experience with no code:
   rate and pitch.
 - **Destinations** — submissions always land in the local database; add a webhook URL
   (Zapier, n8n, Make, your API) or an email notification.
+- **AI Model → LLM Settings** — connect the brain of your choice: Claude, GPT, Gemini,
+  or **any self-hosted OpenAI-compatible endpoint** (llama.cpp, Ollama, vLLM, LM Studio)
+  so conversations run on your own hardware. The keyless scripted assistant remains the
+  zero-config default.
 - **Speech to text / Text to speech** — a provider marketplace: browser speech (free,
   zero setup), self-hosted Whisper on your own GPU, Deepgram, OpenAI, ElevenLabs — pick
   a vendor, paste a key if it needs one, click activate. Plugins can register new
@@ -108,8 +112,8 @@ export default {
 
 Hook points today: `server.started`, `submission.beforeSave` (filter),
 `submission.created`, `email.send`, `ai.provider` (filter — swap in any LLM),
-`converse.result` (filter), `speech.providers` (filter — add STT/TTS vendors to the
-marketplace). A working example ships in
+`converse.result` (filter), `speech.providers` and `llm.providers` (filters — add
+STT/TTS/model vendors to the marketplaces). A working example ships in
 [`plugins/example-logger.mjs`](plugins/example-logger.mjs).
 
 ## Architecture
@@ -143,7 +147,7 @@ Design principles (the details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE
 
 - [x] STT/TTS provider marketplace (browser, self-hosted Whisper, Deepgram, OpenAI, ElevenLabs)
 - [ ] Streaming STT for lower voice latency
-- [ ] More AI providers (OpenAI, Gemini, local models via Ollama) via the `ai.provider` filter
+- [x] LLM marketplace: Claude, GPT, Gemini, and bring-your-own OpenAI-compatible endpoints
 - [ ] Theme marketplace format & community theme directory
 - [ ] Multi-page / conditional-logic forms
 - [ ] i18n — the conversation already follows the browser language for STT

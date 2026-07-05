@@ -9,6 +9,10 @@ services:
       - .:/workspace
     ports:
       - "4000:4000"
+    # Lets the container reach services on the host (e.g. a local LLM server)
+    # via http://host.docker.internal:<port> in LLM Settings.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - dazuk
 

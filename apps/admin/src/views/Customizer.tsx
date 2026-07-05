@@ -26,7 +26,8 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
     Promise.all([api.getTheme(themeId), api.listForms()])
       .then(([theme, allForms]) => {
         setSaved(theme);
-        setDraft(theme);
+        // Resume from the saved draft when one exists; otherwise the live theme.
+        setDraft(theme.draft ? { ...theme, ...theme.draft, draft: undefined } : theme);
         setForms(allForms);
         const linked = allForms.find((f) => f.themeId === theme.id);
         setPreviewFormId(linked?.id ?? allForms[0]?.id ?? '');
@@ -74,7 +75,7 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
     setBusy(true);
     setError('');
     try {
-      const updated = await api.updateTheme(draft.id, draft);
+      const updated = await api.updateTheme(draft.id, { ...draft, draft: undefined });
       setSaved(updated);
       setDraft(updated);
       setNote('Published ✓');
@@ -86,7 +87,46 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
     }
   }
 
-  const dirty = saved && draft && JSON.stringify(saved) !== JSON.stringify(draft);
+  /** Persist as a draft — visitors keep seeing the published version. */
+  async function saveDraft() {
+    if (!draft) return;
+    setBusy(true);
+    setError('');
+    try {
+      const updated = await api.saveThemeDraft(draft.id, { ...draft, draft: undefined });
+      setSaved(updated);
+      setNote('Draft saved ✓');
+      setTimeout(() => setNote(''), 2000);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Throw away local edits and the server draft; back to the published look. */
+  async function discard() {
+    if (!saved) return;
+    setBusy(true);
+    setError('');
+    try {
+      const updated = saved.draft ? await api.discardThemeDraft(saved.id) : saved;
+      setSaved(updated);
+      setDraft(updated);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const body = (t: Theme) =>
+    JSON.stringify([t.name, t.description, t.tokens, t.layout, t.aiPanel, t.customCss]);
+  const lastPersisted = saved ? (saved.draft ? { ...saved, ...saved.draft } : saved) : null;
+  // Anything not yet saved as a draft?
+  const saveDirty = lastPersisted && draft && body(lastPersisted as Theme) !== body(draft);
+  // Anything visitors aren't seeing yet (unsaved edits or a saved draft)?
+  const publishDirty = saved && draft && (Boolean(saved.draft) || body(saved) !== body(draft));
 
   if (error && !draft) return <div className={ui.page}><p className={ui.errorText}>{error}</p></div>;
   if (!draft) return <div className={ui.page}><p className={ui.muted}>Loading…</p></div>;
@@ -122,17 +162,29 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
         </select>
         {note && <span className={ui.savedNote}>{note}</span>}
         {error && <span className={ui.errorText}>{error}</span>}
-        {dirty && (
-          <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => setDraft(saved)}>
+        {publishDirty && !note && (
+          <span className={ui.cx(ui.muted, 'text-xs')}>Unpublished changes</span>
+        )}
+        {publishDirty && (
+          <button className={ui.cx(ui.btn, ui.btnSmall)} disabled={busy} onClick={discard}>
             Discard
           </button>
         )}
         <button
+          className={ui.cx(ui.btn, ui.btnSmall)}
+          disabled={busy || !saveDirty}
+          title="Keep your changes without making them live"
+          onClick={saveDraft}
+        >
+          Save
+        </button>
+        <button
           className={ui.cx(ui.btn, ui.btnSmall, ui.btnPrimary)}
-          disabled={busy || !dirty}
+          disabled={busy || !publishDirty}
+          title="Make these changes live for every form using this theme"
           onClick={publish}
         >
-          {busy ? 'Publishing…' : 'Publish'}
+          {busy ? '…' : 'Publish'}
         </button>
       </div>
 

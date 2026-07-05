@@ -124,6 +124,12 @@ export interface AiPanelSettings {
  * `aiPanel` carry structural presentation. The whole document is plain JSON:
  * exportable, diffable, and hand-editable.
  */
+/** The editable body of a theme — what a Customizer draft snapshots. */
+export type ThemeDraft = Pick<
+  Theme,
+  'name' | 'description' | 'tokens' | 'layout' | 'aiPanel' | 'customCss'
+>;
+
 export interface Theme {
   id: string;
   name: string;
@@ -133,6 +139,11 @@ export interface Theme {
   aiPanel: AiPanelSettings;
   /** Escape hatch: raw CSS injected into the widget, scoped by .vf- prefixes. */
   customCss?: string;
+  /**
+   * Saved-but-unpublished Customizer changes. Never rendered to visitors —
+   * publishing copies it over the live fields and clears it.
+   */
+  draft?: ThemeDraft;
   createdAt: string;
   updatedAt: string;
 }

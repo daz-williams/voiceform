@@ -193,6 +193,13 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+  saveThemeDraft: (id: string, data: Partial<Theme>) =>
+    request<Theme>(`/themes/${encodeURIComponent(id)}/draft`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  discardThemeDraft: (id: string) =>
+    request<Theme>(`/themes/${encodeURIComponent(id)}/draft`, { method: 'DELETE' }),
   deleteTheme: (id: string) =>
     request<void>(`/themes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   setDefaultTheme: (id: string) =>

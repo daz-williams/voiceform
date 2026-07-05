@@ -42,6 +42,7 @@ export function createThemesApi(store: Store): Router {
         (await starterThemes()).find((s) => s.id === body.from);
       if (!source) return res.status(404).json({ error: `Source theme "${body.from}" not found` });
       base = { ...source };
+      delete (base as Partial<Theme>).draft; // copies start clean
     }
     const theme = normalizeTheme({
       ...base,
@@ -53,6 +54,7 @@ export function createThemesApi(store: Store): Router {
     res.status(201).json(store.saveTheme(theme));
   });
 
+  // Publish: apply the body to the live theme and clear any saved draft.
   router.put('/themes/:id', (req, res) => {
     const existing = store.getTheme(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Theme not found' });
@@ -65,7 +67,42 @@ export function createThemesApi(store: Store): Router {
       layout: { ...existing.layout, ...(body.layout ?? {}) },
       aiPanel: { ...existing.aiPanel, ...(body.aiPanel ?? {}) },
     });
+    updated.draft = undefined;
     res.json(store.saveTheme(updated));
+  });
+
+  // Save without publishing: snapshot the Customizer state as a draft.
+  // Visitors keep seeing the live fields until publish.
+  router.put('/themes/:id/draft', (req, res) => {
+    const existing = store.getTheme(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Theme not found' });
+    const body = req.body ?? {};
+    const draftSource = normalizeTheme({
+      ...existing,
+      ...body,
+      id: existing.id,
+      tokens: { ...existing.tokens, ...(body.tokens ?? {}) },
+      layout: { ...existing.layout, ...(body.layout ?? {}) },
+      aiPanel: { ...existing.aiPanel, ...(body.aiPanel ?? {}) },
+    });
+    const updated: Theme = {
+      ...existing,
+      draft: {
+        name: draftSource.name,
+        description: draftSource.description,
+        tokens: draftSource.tokens,
+        layout: draftSource.layout,
+        aiPanel: draftSource.aiPanel,
+        customCss: draftSource.customCss,
+      },
+    };
+    res.json(store.saveTheme(updated));
+  });
+
+  router.delete('/themes/:id/draft', (req, res) => {
+    const existing = store.getTheme(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Theme not found' });
+    res.json(store.saveTheme({ ...existing, draft: undefined }));
   });
 
   router.delete('/themes/:id', (req, res) => {
@@ -93,7 +130,8 @@ export function createThemesApi(store: Store): Router {
     const theme = store.getTheme(req.params.id);
     if (!theme) return res.status(404).json({ error: 'Theme not found' });
     res.setHeader('content-disposition', `attachment; filename="${theme.id}.voiceform-theme.json"`);
-    res.json({ $schema: 'https://voiceform.dev/schemas/theme/v1', ...theme });
+    const { draft, ...published } = theme; // exports carry only the live look
+    res.json({ $schema: 'https://voiceform.dev/schemas/theme/v1', ...published });
   });
 
   router.post('/themes/import', (req, res) => {

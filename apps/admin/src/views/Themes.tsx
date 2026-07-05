@@ -154,6 +154,7 @@ function ThemeCard({
           <h3 className={ui.cardTitle}>{theme.name}</h3>
           <span className={ui.vendor}>
             {theme.layout.mode.replace(/-/g, ' ')} · updated {theme.updatedAt.slice(0, 10)}
+            {theme.draft && <span className="ml-1.5 font-semibold text-accent">· unpublished draft</span>}
           </span>
         </div>
         {isDefault && <span className={ui.activePill}>✓ Default</span>}

@@ -63,6 +63,20 @@ own overlay file layered on with a second `-f`, not in the committed compose fil
 Optional self-hosted Whisper STT (needs an NVIDIA GPU) is a profile: `docker compose
 --profile whisper up`.
 
+## Deploy to a cloud
+
+The repo ships ready-made configs for one-command cloud deploys (both give the
+SQLite database + uploads a persistent disk at `/data`):
+
+- **Render** — [`render.yaml`](render.yaml) blueprint: point
+  [render.com/deploy](https://render.com/deploy) at your fork, or push and click
+  "New → Blueprint".
+- **Fly.io** — [`fly.toml`](fly.toml): `fly volumes create voiceform_data --size 1`,
+  then `fly launch --copy-config && fly deploy`.
+
+First visit to `/admin` runs the owner-account setup, so a fresh deploy is safe to
+expose immediately.
+
 ## Embed it in any website
 
 Voiceform isn't just a hosted page — it's a widget you can drop into anything (plain

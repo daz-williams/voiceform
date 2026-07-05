@@ -142,7 +142,7 @@ Enter a key or URL, flip it on, done.
 - [x] Slack / Discord notifications **(good first issue)**
 - [x] Zapier / Make / n8n triggers (webhook-based, documented recipes)
 - [x] Airtable destination card
-- [ ] More CRM cards: HubSpot, Pipedrive, Notion **(good first issue)**
+- [x] More CRM cards: HubSpot, Pipedrive, Notion
 - [x] CSV / JSON export of submissions **(good first issue)**
 - [x] Per-destination field mapping (form field → destination column/property)
 
@@ -186,7 +186,7 @@ Everything WordPress needed to be trusted with production sites.
 - [ ] OpenAPI spec
 - [ ] `npx create-voiceform` installer and `@voiceform/server` as an embeddable npm
       package for existing Node apps
-- [ ] One-click deploy buttons: Docker (✅ compose shipped), Railway, Fly.io, Render
+- [x] One-click deploy configs: Docker compose, Render blueprint (render.yaml), Fly.io (fly.toml)
 - [ ] Postgres/MySQL storage adapters behind the existing `Store` interface
 - [x] Unit test suite (node:test) for fields/conditions/validation, scripted
       conversation flows, and the hook registry — wired into CI
@@ -202,7 +202,7 @@ in their milestone section as they land.
 
 - [x] **P1 — Logo file upload** (M2): upload from the Customizer instead of pasting a URL
 - [x] **P2 — User roles** (M6): owner / editor / viewer accounts and a Users admin page
-- [ ] **P3 — CRM cards + deploy buttons** (M4/M6): HubSpot, Pipedrive, Notion destinations; Render/Fly deploy configs
+- [x] **P3 — CRM cards + deploy buttons** (M4/M6): HubSpot, Pipedrive, Notion destinations; Render/Fly deploy configs
 - [ ] **P4 — True multi-page forms** (M3): one section per page with step navigation
 - [ ] **P5 — OpenAPI spec** (M6): machine-readable description of the frozen /api/v1 surface
 

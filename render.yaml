@@ -1,0 +1,18 @@
+# Render blueprint — one-click deploy: https://render.com/deploy
+# Voiceform runs as a single web service; the SQLite database and uploaded
+# logos live on a persistent disk mounted at /data.
+services:
+  - type: web
+    name: voiceform
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "4000"
+      - key: VOICEFORM_DATA_DIR
+        value: /data
+    disk:
+      name: voiceform-data
+      mountPath: /data
+      sizeGB: 1

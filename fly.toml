@@ -1,0 +1,32 @@
+# Fly.io config — deploy with:
+#   fly launch --copy-config   (first time; creates the app + volume)
+#   fly deploy                 (updates)
+# Create the persistent volume once: fly volumes create voiceform_data --size 1
+app = "voiceform"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "4000"
+  VOICEFORM_DATA_DIR = "/data"
+
+[[mounts]]
+  source = "voiceform_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[checks]
+  [checks.health]
+    type = "http"
+    port = 4000
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"

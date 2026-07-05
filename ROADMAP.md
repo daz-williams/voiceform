@@ -150,17 +150,19 @@ Enter a key or URL, flip it on, done.
 
 The hooks exist; now make installing things a click instead of an `scp`.
 
-- [ ] Plugin manifest format: `voiceform.plugin.json` (name, version, hooks used,
+- [x] Plugin manifest format: `voiceform.plugin.json` (name, version, hooks used,
       settings schema, admin pages)
-- [ ] **Plugins** page in admin: installed list, enable/disable without restart,
+- [x] **Plugins** page in admin: installed list, enable/disable without restart,
       settings forms generated from the manifest's schema
-- [ ] Install from URL / GitHub repo / npm package — the "upload plugin zip" moment
+- [x] Install from URL (raw .mjs / GitHub raw link) — the "upload plugin zip" moment
+- [ ] Install from npm package name
 - [ ] Community directory: a simple registry site + `voiceform.dev` listing themes
       and plugins (starts as a curated JSON file in a public repo)
 - [ ] One-click provider installs: a marketplace card that isn't built-in prompts
       "Install plugin?" and pulls it in
-- [ ] Developer experience: `npm create voiceform-plugin` scaffolder, typed hook
-      API docs, example plugins (logger ✅ shipped, destination, orb style, field type)
+- [x] Developer experience: docs/PLUGINS.md with full hook reference, example
+      manifest plugin (starter-theme-pack), destination plugin recipe
+- [ ] `npm create voiceform-plugin` scaffolder package
 - [ ] Semver-checked plugin/core compatibility
 
 ## M6 — Platform hardening (before "install it for your client")

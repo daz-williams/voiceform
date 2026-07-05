@@ -7,6 +7,7 @@ import { SpeechMarketplace } from './views/SpeechMarketplace.js';
 import { LlmSettings } from './views/LlmSettings.js';
 import { Themes } from './views/Themes.js';
 import { Customizer } from './views/Customizer.js';
+import { Plugins } from './views/Plugins.js';
 import logo from './assets/images/logo-3.svg';
 import * as ui from './ui.js';
 
@@ -19,6 +20,7 @@ export type View =
   | { name: 'llm' }
   | { name: 'stt' }
   | { name: 'tts' }
+  | { name: 'plugins' }
   | { name: 'settings' };
 
 type Theme = 'light' | 'dark';
@@ -92,6 +94,12 @@ export function App() {
           </button>
           <div className={ui.navSection}>System</div>
           <button
+            className={ui.navBtn(view.name === 'plugins')}
+            onClick={() => go({ name: 'plugins' })}
+          >
+            ⬡ Plugins
+          </button>
+          <button
             className={ui.navBtn(view.name === 'settings')}
             onClick={() => go({ name: 'settings' })}
           >
@@ -134,6 +142,7 @@ export function App() {
             {view.name === 'llm' && <LlmSettings />}
             {view.name === 'stt' && <SpeechMarketplace kind="stt" />}
             {view.name === 'tts' && <SpeechMarketplace kind="tts" />}
+            {view.name === 'plugins' && <Plugins />}
             {view.name === 'settings' && <Settings />}
           </div>
         </div>

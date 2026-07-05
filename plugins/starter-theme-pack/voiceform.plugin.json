@@ -1,0 +1,15 @@
+{
+  "name": "starter-theme-pack",
+  "version": "1.0.0",
+  "description": "Example manifest-based plugin: adds a \"Neon\" starter theme and shows plugin settings.",
+  "entry": "index.mjs",
+  "settings": [
+    {
+      "key": "accent",
+      "label": "Neon accent color",
+      "type": "text",
+      "placeholder": "#39FF14",
+      "hint": "Hex color used by the Neon starter theme this plugin registers."
+    }
+  ]
+}

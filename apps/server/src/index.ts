@@ -6,7 +6,8 @@ import { hooks } from '@voiceform/core';
 import { Store } from './db.js';
 import { createApi } from './api.js';
 import { seedDefaultTheme, seedDemoForm } from './seed.js';
-import { loadPlugins } from './plugins.js';
+import { PluginManager } from './plugins.js';
+import { createPluginsApi } from './pluginRoutes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -29,6 +30,9 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+const pluginManager = new PluginManager(path.join(repoRoot, 'plugins'), store);
+
+app.use('/api', createPluginsApi(pluginManager));
 app.use('/api', createApi(store));
 
 // Built admin SPA and embeddable widget bundle.
@@ -85,7 +89,7 @@ app.listen(PORT, async () => {
   console.log('');
   console.log('  Voiceform 0.1.0');
   console.log('  ---------------');
-  const plugins = await loadPlugins(path.join(repoRoot, 'plugins'));
+  const plugins = await pluginManager.loadAll();
   console.log(`  Plugins loaded: ${plugins.length ? plugins.join(', ') : '(none)'}`);
   console.log(`  Admin:     http://localhost:${PORT}/admin/`);
   console.log(`  Demo form: http://localhost:${PORT}/f/demo-contact`);

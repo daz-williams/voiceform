@@ -42,6 +42,19 @@ export type DeliveryRecord = {
 
 export type DestinationTestResult = { ok: boolean; latencyMs?: number; error?: string };
 
+export type PluginCard = {
+  name: string;
+  version: string;
+  description: string;
+  homepage?: string;
+  enabled: boolean;
+  loaded: boolean;
+  error?: string;
+  settingsSchema: Array<{ key: string; label: string; type?: string; placeholder?: string; hint?: string }>;
+  settings: Record<string, string>;
+  hasSecrets: boolean;
+};
+
 export type FieldTypeInfo = {
   id: string;
   label: string;
@@ -114,6 +127,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ provider, config }),
     }),
+  listPlugins: () => request<PluginCard[]>('/plugins'),
+  updatePlugin: (name: string, enabled: boolean, settings: Record<string, string>) =>
+    request<PluginCard>(`/plugins/${encodeURIComponent(name)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ enabled, settings }),
+    }),
+  installPlugin: (url: string) =>
+    request<PluginCard>('/plugins/install', { method: 'POST', body: JSON.stringify({ url }) }),
   getDestinations: (formId: string) =>
     request<DestinationCard[]>(`/forms/${encodeURIComponent(formId)}/destinations`),
   saveDestination: (formId: string, provider: string, enabled: boolean, config: Record<string, string>) =>

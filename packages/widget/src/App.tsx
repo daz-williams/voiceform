@@ -287,7 +287,13 @@ export function App({ formId, apiBase, fullPage, initialValues }: AppProps) {
   if (!form) return null;
 
   const pres = preview ?? form.presentation ?? resolvePresentation(form);
-  const { tokens, layout, aiPanel } = pres;
+  const { layout, aiPanel } = pres;
+  // Uploaded logos are stored as /uploads/… — resolve against the Voiceform
+  // server so they load when the widget is embedded on another site.
+  const tokens =
+    pres.tokens.logoUrl?.startsWith('/')
+      ? { ...pres.tokens, logoUrl: `${apiBase}${pres.tokens.logoUrl}` }
+      : pres.tokens;
   const style = {
     '--vf-primary': tokens.primaryColor,
     '--vf-bg': tokens.backgroundColor,

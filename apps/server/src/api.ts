@@ -1,5 +1,7 @@
 import { Router, json } from 'express';
 import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   DEFAULT_SETTINGS,
   DEFAULT_THEME,
@@ -23,6 +25,34 @@ export function createApi(store: Store): Router {
   api.use(createLlmApi(store));
   api.use(createThemesApi(store));
   api.use(createDestinationsApi(store));
+
+  // ---- Uploads (admin-only via auth middleware) ----
+  // Base64 JSON keeps us dependency-free; 4 MB body ≈ 3 MB image, plenty
+  // for a logo. Files land in <data>/uploads and are served at /uploads.
+  const IMAGE_TYPES: Record<string, string> = {
+    png: 'png', jpg: 'jpg', jpeg: 'jpg', gif: 'gif', webp: 'webp', svg: 'svg',
+  };
+  api.post('/uploads', json({ limit: '4mb' }), (req, res) => {
+    const name = String(req.body?.filename ?? '');
+    const ext = IMAGE_TYPES[name.split('.').pop()?.toLowerCase() ?? ''];
+    if (!ext) return res.status(400).json({ error: 'Only png, jpg, gif, webp, or svg images' });
+    const b64 = String(req.body?.data ?? '').replace(/^data:[^;]+;base64,/, '');
+    let buffer: Buffer;
+    try {
+      buffer = Buffer.from(b64, 'base64');
+    } catch {
+      return res.status(400).json({ error: 'Invalid file data' });
+    }
+    if (!buffer.length || buffer.length > 3 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Image must be between 1 byte and 3 MB' });
+    }
+    const uploadsDir = path.join(store.dataDir, 'uploads');
+    mkdirSync(uploadsDir, { recursive: true });
+    const file = `${randomUUID().slice(0, 8)}-${name.replace(/[^a-z0-9._-]/gi, '_').slice(0, 40)}`;
+    writeFileSync(path.join(uploadsDir, file), buffer);
+    res.status(201).json({ url: `/uploads/${file}` });
+  });
+
   api.use(json({ limit: '1mb' }));
 
   /**

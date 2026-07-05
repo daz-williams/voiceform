@@ -424,10 +424,63 @@ function ShapeSection({ tokens, onChange }: { tokens: FormTheme; onChange: (p: P
 }
 
 function BrandSection({ tokens, onChange }: { tokens: FormTheme; onChange: (p: Partial<FormTheme>) => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
+  function upload(file: File) {
+    setUploading(true);
+    setUploadError('');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const { url } = await api.uploadImage(file.name, String(reader.result));
+        onChange({ logoUrl: url });
+      } catch (e) {
+        setUploadError((e as Error).message);
+      } finally {
+        setUploading(false);
+      }
+    };
+    reader.onerror = () => {
+      setUploadError('Could not read that file.');
+      setUploading(false);
+    };
+    reader.readAsDataURL(file);
+  }
+
   return (
     <>
       <div>
-        <Label>Logo URL</Label>
+        <Label>Logo</Label>
+        {tokens.logoUrl && (
+          <img src={tokens.logoUrl} alt="Logo preview" className="mb-2 max-h-12 rounded bg-surface-2 p-1" />
+        )}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) upload(f);
+            e.target.value = '';
+          }}
+        />
+        <div className="flex gap-2">
+          <button className={ui.cx(ui.btn, ui.btnSmall)} disabled={uploading} onClick={() => fileRef.current?.click()}>
+            {uploading ? 'Uploading…' : tokens.logoUrl ? 'Replace image' : 'Upload image'}
+          </button>
+          {tokens.logoUrl && (
+            <button className={ui.cx(ui.btn, ui.btnSmall, ui.btnDanger)} onClick={() => onChange({ logoUrl: undefined })}>
+              Remove
+            </button>
+          )}
+        </div>
+        {uploadError && <p className={ui.errorText}>{uploadError}</p>}
+      </div>
+      <div>
+        <Label>…or logo URL</Label>
         <input className={ui.cx(ui.field, 'w-full')} placeholder="https://…/logo.svg" value={tokens.logoUrl ?? ''} onChange={(e) => onChange({ logoUrl: e.target.value || undefined })} />
       </div>
       <div>

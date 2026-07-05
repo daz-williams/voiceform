@@ -87,7 +87,7 @@ form on the right**, every change reflected instantly, nothing saved until "Publ
       error, success), light/dark variants, contrast warnings
 - [x] **Sizes & shape**: border radius, spacing density, input size, shadow depth
 - [x] **Logo & branding**: logo URL, position, size, "Powered by Voiceform" toggle
-- [ ] Logo file upload (not just URL)
+- [x] Logo file upload (not just URL)
 - [ ] **AI panel section** (mechanic #3 lives here):
   - [x] Orb on/off
   - [x] Orb style gallery: pulse, ring, wave, minimal (custom styles via theme CSS)
@@ -193,6 +193,28 @@ Everything WordPress needed to be trusted with production sites.
 - [ ] E2E test suite (Playwright) covering voice mock, chat, builder, customizer
 
 ---
+
+## Prioritized backlog (agreed 2026-07-05)
+
+M1–M6 shipped. The remaining unchecked items above were triaged and ordered by
+value-per-effort; this list is the working queue — items get checked here *and*
+in their milestone section as they land.
+
+- [x] **P1 — Logo file upload** (M2): upload from the Customizer instead of pasting a URL
+- [ ] **P2 — User roles** (M6): owner / editor / viewer accounts and a Users admin page
+- [ ] **P3 — CRM cards + deploy buttons** (M4/M6): HubSpot, Pipedrive, Notion destinations; Render/Fly deploy configs
+- [ ] **P4 — True multi-page forms** (M3): one section per page with step navigation
+- [ ] **P5 — OpenAPI spec** (M6): machine-readable description of the frozen /api/v1 surface
+
+Consciously parked until there's demand (revisit when the trigger fires):
+
+- Ecosystem pair — `npm create voiceform-plugin` scaffolder → npm-package install →
+  community directory. *Trigger: third-party plugin authors appear.*
+- i18n (admin + widget strings, RTL). *Trigger: non-English-speaking users/contributors.*
+- Postgres/MySQL adapter. *Trigger: multi-node deployment or managed-DB requirement.*
+- Native Google Sheets OAuth destination (Apps-Script recipe covers it meanwhile).
+- Playwright e2e suite; Turnstile/hCaptcha; deeper analytics; assistant avatar;
+  `orb.styles` filter; typography extras; file-upload/address/computed field types.
 
 ## Continuous tracks (no milestone, always open)
 

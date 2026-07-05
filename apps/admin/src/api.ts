@@ -142,6 +142,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ provider, config }),
     }),
+  uploadImage: (filename: string, dataBase64: string) =>
+    request<{ url: string }>('/uploads', {
+      method: 'POST',
+      body: JSON.stringify({ filename, data: dataBase64 }),
+    }),
   authStatus: () => request<AuthStatus>('/auth/status'),
   authSetup: (email: string, password: string) =>
     request<{ ok: boolean }>('/auth/setup', { method: 'POST', body: JSON.stringify({ email, password }) }),

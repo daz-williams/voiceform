@@ -21,8 +21,10 @@ import type {
  */
 export class Store {
   private db: DatabaseSync;
+  readonly dataDir: string;
 
   constructor(dataDir: string) {
+    this.dataDir = dataDir;
     mkdirSync(dataDir, { recursive: true });
     this.db = new DatabaseSync(path.join(dataDir, 'voiceform.sqlite'));
     this.db.exec(`

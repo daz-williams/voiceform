@@ -49,6 +49,17 @@ api.use(createApi(store));
 app.use('/api/v1', api); // stable, versioned surface
 app.use('/api', api);
 
+// Uploaded assets (theme logos). Immutable filenames -> cache hard. The CSP
+// sandbox neuters scripts in a hostile SVG if one is ever opened directly.
+app.use(
+  '/uploads',
+  express.static(path.join(DATA_DIR, 'uploads'), {
+    maxAge: '30d',
+    immutable: true,
+    setHeaders: (res) => res.setHeader('Content-Security-Policy', 'sandbox'),
+  })
+);
+
 // Built admin SPA and embeddable widget bundle.
 const adminDist = path.join(repoRoot, 'apps/admin/dist');
 const widgetDist = path.join(repoRoot, 'packages/widget/dist');

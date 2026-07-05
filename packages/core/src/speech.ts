@@ -38,7 +38,18 @@ export interface SpeechProviderInfo {
 }
 
 export interface SttImplementation {
-  transcribe(audio: Uint8Array, mimeType: string, config: Record<string, string>): Promise<string>;
+  /**
+   * context, when present, is the conversational moment the audio answers
+   * (e.g. the question just asked, including its options). Providers should
+   * use it to bias transcription — it dramatically improves accuracy on
+   * short answers like "Low" or option names.
+   */
+  transcribe(
+    audio: Uint8Array,
+    mimeType: string,
+    config: Record<string, string>,
+    context?: string
+  ): Promise<string>;
 }
 
 export interface TtsImplementation {

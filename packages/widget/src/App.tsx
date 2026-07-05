@@ -152,8 +152,10 @@ export function App({ formId, apiBase, fullPage }: AppProps) {
     setInterim('');
     setStatus('listening');
     if (speechCfgRef.current.stt === 'server') {
+      const lastAssistant = [...messagesRef.current].reverse().find((m) => m.role === 'assistant');
       listenRef.current = recordUtterance({
         apiBase,
+        context: lastAssistant?.content,
         onFinal: (text) => {
           setInterim('');
           handleUserInput(f, text);

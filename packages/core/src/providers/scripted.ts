@@ -125,9 +125,42 @@ function parseAnswer(field: FormField, raw: string): Parsed {
 }
 
 function matchOption(options: string[], text: string): string | undefined {
-  const lower = text.toLowerCase();
-  return (
+  const lower = text.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  if (!lower) return undefined;
+
+  const exact =
     options.find((o) => o.toLowerCase() === lower) ??
-    options.find((o) => lower.includes(o.toLowerCase()) || o.toLowerCase().includes(lower))
-  );
+    options.find((o) => lower.includes(o.toLowerCase()) || o.toLowerCase().includes(lower));
+  if (exact) return exact;
+
+  // Fuzzy fallback for voice transcripts: "Law" or "Loo" should match "Low".
+  // Accept the closest option when it's clearly closer than the runner-up.
+  const scored = options
+    .map((o) => ({ option: o, distance: levenshtein(lower, o.toLowerCase()) }))
+    .sort((a, b) => a.distance - b.distance);
+  const [best, second] = scored;
+  const tolerance = Math.max(1, Math.floor(best.option.length / 3));
+  if (
+    best.distance <= tolerance &&
+    best.distance < best.option.length &&
+    (!second || second.distance > best.distance)
+  ) {
+    return best.option;
+  }
+  return undefined;
+}
+
+function levenshtein(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+  }
+  return dp[a.length][b.length];
 }

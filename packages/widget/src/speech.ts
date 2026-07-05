@@ -85,6 +85,8 @@ export function listen(opts: {
  */
 export function recordUtterance(opts: {
   apiBase: string;
+  /** The question being answered — sent to the server to bias transcription. */
+  context?: string;
   onLevel?: (level: number) => void;
   onFinal: (text: string) => void;
   onEnd: () => void;
@@ -160,9 +162,10 @@ export function recordUtterance(opts: {
       if (!heard || blob.size < 1000) return opts.onEnd();
 
       try {
-        const res = await fetch(`${opts.apiBase}/api/stt`, {
+        const query = opts.context ? `?context=${encodeURIComponent(opts.context.slice(0, 400))}` : '';
+        const res = await fetch(`${opts.apiBase}/api/stt${query}`, {
           method: 'POST',
-          headers: { 'content-type': blob.type || 'audio/webm' },
+          headers: { 'content-type': (blob.type || 'audio/webm').split(';')[0] },
           body: blob,
         });
         if (!res.ok) {

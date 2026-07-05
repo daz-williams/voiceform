@@ -42,12 +42,15 @@ const BUILTINS: SpeechProvider[] = [
       serverSide: true,
     },
     stt: {
-      async transcribe(audio, mimeType, config) {
+      async transcribe(audio, mimeType, config, context) {
         const url = (config.url || 'http://whisper:9000').replace(/\/$/, '');
         const form = new FormData();
         const ext = mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'mp4' : 'webm';
         form.append('file', new Blob([audio as BlobPart], { type: mimeType }), `audio.${ext}`);
         form.append('response_format', 'json');
+        // Whisper biases towards words in its prompt — feed it the question
+        // being answered so short replies like "Low" transcribe correctly.
+        if (context) form.append('prompt', context.slice(0, 400));
         const res = await fetch(`${url}/inference`, { method: 'POST', body: form });
         if (!res.ok) throw new Error(`whisper.cpp error ${res.status}: ${await res.text()}`);
         const data = (await res.json()) as { text?: string };
@@ -73,10 +76,17 @@ const BUILTINS: SpeechProvider[] = [
       serverSide: true,
     },
     stt: {
-      async transcribe(audio, mimeType, config) {
+      async transcribe(audio, mimeType, config, context) {
         const model = config.model || 'nova-3';
+        // Deepgram biases via keyterms rather than a free-text prompt.
+        const keyterms = (context ?? '')
+          .split(/[^A-Za-z0-9'@.-]+/)
+          .filter((w) => w.length > 2)
+          .slice(0, 24)
+          .map((w) => `&keyterm=${encodeURIComponent(w)}`)
+          .join('');
         const res = await fetch(
-          `https://api.deepgram.com/v1/listen?model=${encodeURIComponent(model)}&smart_format=true`,
+          `https://api.deepgram.com/v1/listen?model=${encodeURIComponent(model)}&smart_format=true${keyterms}`,
           {
             method: 'POST',
             headers: { Authorization: `Token ${config.apiKey}`, 'content-type': mimeType },
@@ -106,11 +116,12 @@ const BUILTINS: SpeechProvider[] = [
       serverSide: true,
     },
     stt: {
-      async transcribe(audio, mimeType, config) {
+      async transcribe(audio, mimeType, config, context) {
         const form = new FormData();
         const ext = mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'mp4' : 'webm';
         form.append('file', new Blob([audio as BlobPart], { type: mimeType }), `audio.${ext}`);
         form.append('model', config.model || 'gpt-4o-mini-transcribe');
+        if (context) form.append('prompt', context.slice(0, 400));
         const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
           method: 'POST',
           headers: { Authorization: `Bearer ${config.apiKey}` },

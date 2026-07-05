@@ -105,7 +105,8 @@ export function createSpeechApi(store: Store): Router {
         const audio = new Uint8Array(req.body as Buffer);
         if (!audio.length) return res.status(400).json({ error: 'No audio received.' });
         const mime = req.headers['content-type'] || 'audio/webm';
-        const text = await provider.stt.transcribe(audio, String(mime), selection.config);
+        const context = typeof req.query.context === 'string' ? req.query.context : undefined;
+        const text = await provider.stt.transcribe(audio, String(mime), selection.config, context);
         res.json({ text });
       } catch (err) {
         console.error(`  [stt:${selection.provider}]`, err);

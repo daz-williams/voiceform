@@ -183,7 +183,7 @@ Everything WordPress needed to be trusted with production sites.
 - [ ] Accessibility audit: keyboard-only completion, screen-reader announcements,
       reduced-motion orb, captions (ties into M2 caption mode)
 - [x] Versioned REST API alias (`/api/v1`)
-- [ ] OpenAPI spec
+- [x] OpenAPI spec (docs/openapi.yaml, served at /api/v1/openapi.yaml)
 - [ ] `npx create-voiceform` installer and `@voiceform/server` as an embeddable npm
       package for existing Node apps
 - [x] One-click deploy configs: Docker compose, Render blueprint (render.yaml), Fly.io (fly.toml)
@@ -204,7 +204,7 @@ in their milestone section as they land.
 - [x] **P2 — User roles** (M6): owner / editor / viewer accounts and a Users admin page
 - [x] **P3 — CRM cards + deploy buttons** (M4/M6): HubSpot, Pipedrive, Notion destinations; Render/Fly deploy configs
 - [x] **P4 — True multi-page forms** (M3): one section per page with step navigation
-- [ ] **P5 — OpenAPI spec** (M6): machine-readable description of the frozen /api/v1 surface
+- [x] **P5 — OpenAPI spec** (M6): machine-readable description of the frozen /api/v1 surface
 
 Consciously parked until there's demand (revisit when the trigger fires):
 

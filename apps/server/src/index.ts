@@ -47,6 +47,11 @@ api.post('/tts', rateLimit({ windowMs: 60_000, max: 60, scope: 'tts' }));
 api.use(createPluginsApi(pluginManager));
 api.use(createApi(store));
 
+// Machine-readable API description (public, like the API docs themselves).
+app.get(['/api/openapi.yaml', '/api/v1/openapi.yaml'], (_req, res) => {
+  res.type('text/yaml').sendFile(path.join(repoRoot, 'docs/openapi.yaml'));
+});
+
 app.use('/api/v1', api); // stable, versioned surface
 app.use('/api', api);
 

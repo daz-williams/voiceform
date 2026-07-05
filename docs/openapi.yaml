@@ -1,0 +1,619 @@
+openapi: 3.1.0
+info:
+  title: Voiceform API
+  version: "1.0"
+  description: |
+    REST API for Voiceform — the open-source AI voice form platform.
+
+    Served at `/api/v1` (stable, versioned) and `/api` (alias). Two surfaces:
+
+    * **Public** — what the embeddable widget uses: read one form, converse,
+      submit, speech config/STT/TTS. No authentication.
+    * **Admin** — everything else. Session cookie auth (`vf_session`), obtained
+      via `/auth/login`. Roles: `owner` (everything), `editor` (no plugins,
+      instance settings, or users), `viewer` (GET only).
+
+    Public endpoints are rate-limited per IP (converse 30/min, submissions
+    10/min, STT/TTS 60/min, login 10/15 min).
+servers:
+  - url: /api/v1
+tags:
+  - name: public
+    description: Used by the embedded widget — no auth
+  - name: auth
+  - name: forms
+  - name: submissions
+  - name: themes
+  - name: destinations
+  - name: ai
+  - name: speech
+  - name: plugins
+  - name: system
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: vf_session
+  schemas:
+    Field:
+      type: object
+      required: [id, label, type, required]
+      properties:
+        id: { type: string, description: Machine key used in submissions }
+        label: { type: string }
+        type:
+          type: string
+          enum: [text, email, phone, number, date, textarea, select, radio, checkbox, rating, yesno, url, hidden, section, statement]
+        required: { type: boolean }
+        placeholder: { type: string }
+        options: { type: array, items: { type: string } }
+        aiHint: { type: string, description: Extra guidance for the AI }
+        showIf:
+          type: object
+          description: Conditional visibility
+          properties:
+            field: { type: string }
+            op: { type: string, enum: [equals, not-equals, contains, filled, empty] }
+            value: { type: string }
+        validation:
+          type: object
+          properties:
+            pattern: { type: string }
+            min: { type: number }
+            max: { type: number }
+            message: { type: string }
+    Form:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        fields: { type: array, items: { $ref: "#/components/schemas/Field" } }
+        themeId: { type: string, description: Linked first-class theme }
+        settings:
+          type: object
+          properties:
+            inputMode: { type: string, enum: [voice, chat, both] }
+            welcomeMessage: { type: string }
+            completionMessage: { type: string }
+            multiPage: { type: boolean }
+            persona:
+              type: object
+              properties:
+                tone: { type: string, enum: [neutral, professional, friendly, playful] }
+                language: { type: string }
+                instructions: { type: string }
+        archived: { type: boolean }
+        presentation:
+          type: object
+          description: Resolved theme (tokens/layout/aiPanel/customCss) attached on reads
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Theme:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        tokens: { type: object, description: "Design tokens: colors, font, radius, spacing…" }
+        layout:
+          type: object
+          properties:
+            mode:
+              type: string
+              enum: [split-horizontal, split-vertical, form-dominant, assistant-dominant, floating-chat, fullscreen-chat]
+            mobile: { type: string, enum: [stack, bubble] }
+        aiPanel:
+          type: object
+          properties:
+            orb: { type: boolean }
+            orbStyle: { type: string, enum: [pulse, ring, wave, minimal] }
+            orbSize: { type: number }
+            showTranscript: { type: boolean }
+            captions: { type: boolean }
+            assistantName: { type: string }
+        customCss: { type: string }
+    Submission:
+      type: object
+      properties:
+        id: { type: string }
+        formId: { type: string }
+        values: { type: object, additionalProperties: true }
+        transcript:
+          type: array
+          items:
+            type: object
+            properties:
+              role: { type: string, enum: [user, assistant] }
+              content: { type: string }
+        createdAt: { type: string, format: date-time }
+    ConverseResult:
+      type: object
+      properties:
+        reply: { type: string, description: What the assistant says next }
+        fieldUpdates: { type: object, additionalProperties: true }
+        done: { type: boolean }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+
+security:
+  - session: []
+
+paths:
+  /health:
+    get:
+      tags: [public]
+      summary: Liveness check
+      security: []
+      responses:
+        "200": { description: OK }
+
+  /auth/status:
+    get:
+      tags: [auth]
+      summary: Setup/auth state of this install
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  needsSetup: { type: boolean }
+                  authenticated: { type: boolean }
+                  email: { type: string }
+                  role: { type: string, enum: [owner, editor, viewer] }
+  /auth/setup:
+    post:
+      tags: [auth]
+      summary: Create the owner account (first run only)
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string, minLength: 8 }
+      responses:
+        "201": { description: Owner created; session cookie set }
+        "409": { description: Owner already exists }
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Sign in
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: Session cookie set }
+        "401": { description: Wrong credentials }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Sign out (revokes the session)
+      responses:
+        "200": { description: OK }
+
+  /users:
+    get:
+      tags: [auth]
+      summary: List users (owner only)
+      responses:
+        "200": { description: Users without credentials }
+    post:
+      tags: [auth]
+      summary: Create a user (owner only)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string, minLength: 8 }
+                role: { type: string, enum: [owner, editor, viewer], default: editor }
+      responses:
+        "201": { description: Created }
+  /users/{id}:
+    put:
+      tags: [auth]
+      summary: Change a user's role and/or password (owner only; revokes their sessions)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: [owner, editor, viewer] }
+                password: { type: string, minLength: 8 }
+      responses:
+        "200": { description: Updated }
+        "400": { description: Guard violated (e.g. demoting the last owner) }
+    delete:
+      tags: [auth]
+      summary: Remove a user (owner only)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Removed }
+
+  /forms:
+    get:
+      tags: [forms]
+      summary: List forms (with submission counts)
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [forms]
+      summary: Create a form — blank, from a template, or duplicating another form
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Form"
+                - type: object
+                  properties:
+                    template: { type: string, description: Template id from /templates }
+                    from: { type: string, description: Form id to duplicate }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Form" }
+  /forms/{id}:
+    get:
+      tags: [public, forms]
+      summary: Read one form (public — the widget's first call; includes resolved presentation, destination settings stripped)
+      security: []
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Form" }
+        "404": { description: Not found }
+    put:
+      tags: [forms]
+      summary: Update a form (send themeId null to unlink; archived true/false to archive)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Form" }
+      responses:
+        "200": { description: Updated }
+    delete:
+      tags: [forms]
+      summary: Delete a form and its submissions
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Deleted }
+
+  /forms/{id}/converse:
+    post:
+      tags: [public]
+      summary: One conversational turn (public; rate-limited; records a start event on the first turn)
+      security: []
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      role: { type: string, enum: [user, assistant] }
+                      content: { type: string }
+                values: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: The assistant's next move
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConverseResult" }
+        "410": { description: Form archived }
+
+  /forms/{id}/submissions:
+    get:
+      tags: [submissions]
+      summary: List a form's submissions
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [public]
+      summary: Submit a form (public; rate-limited; honeypot `_hp` must be empty)
+      security: []
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                values: { type: object, additionalProperties: true }
+                transcript: { type: array, items: { type: object } }
+                _hp: { type: string, description: Honeypot — leave empty }
+      responses:
+        "201":
+          description: Stored (destinations fan out asynchronously)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+        "410": { description: Form archived }
+
+  /forms/{id}/destinations:
+    get:
+      tags: [destinations]
+      summary: Destination marketplace cards with this form's config (secrets masked)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: OK }
+  /forms/{id}/destinations/{provider}:
+    put:
+      tags: [destinations]
+      summary: Enable/disable/configure a destination (empty password keeps the saved secret)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: provider, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                config: { type: object, additionalProperties: { type: string } }
+      responses:
+        "200": { description: Saved }
+  /forms/{id}/destinations/{provider}/test:
+    post:
+      tags: [destinations]
+      summary: Test-fire a sample submission through the drafted config
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: provider, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "{ ok, latencyMs, error? }" }
+  /forms/{id}/deliveries:
+    get:
+      tags: [destinations]
+      summary: Recent delivery log (status, attempts, errors)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: OK }
+  /forms/{id}/export.csv:
+    get:
+      tags: [submissions]
+      summary: All submissions as CSV
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: CSV attachment }
+  /forms/{id}/export.json:
+    get:
+      tags: [submissions]
+      summary: All submissions as JSON
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: JSON attachment }
+
+  /templates:
+    get:
+      tags: [forms]
+      summary: Form templates (pluggable via the forms.templates filter)
+      responses:
+        "200": { description: OK }
+  /fields/types:
+    get:
+      tags: [forms]
+      summary: Field-type descriptors for builders (pluggable via fields.types)
+      responses:
+        "200": { description: OK }
+
+  /themes:
+    get:
+      tags: [themes]
+      summary: Installed themes, starter gallery, and the instance default
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [themes]
+      summary: Create a theme (optionally `from` a starter or existing theme id)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Theme"
+                - type: object
+                  properties:
+                    from: { type: string }
+      responses:
+        "201": { description: Created }
+  /themes/{id}:
+    get:
+      tags: [themes]
+      summary: Read a theme
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [themes]
+      summary: Update a theme (tokens/layout/aiPanel deep-merge)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Theme" }
+      responses:
+        "200": { description: Updated }
+    delete:
+      tags: [themes]
+      summary: Delete a theme (409 while forms still use it)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Deleted }
+        "409": { description: In use by forms }
+  /themes/{id}/default:
+    put:
+      tags: [themes]
+      summary: Make this the default theme for new forms
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: OK }
+  /themes/{id}/export:
+    get:
+      tags: [themes]
+      summary: Download the theme as a portable JSON file
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: Attachment }
+  /themes/import:
+    post:
+      tags: [themes]
+      summary: Import a theme JSON file
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Theme" }
+      responses:
+        "201": { description: Imported }
+
+  /llm/providers:
+    get:
+      tags: [ai]
+      summary: LLM marketplace cards (secrets masked)
+      responses:
+        "200": { description: OK }
+  /llm:
+    put:
+      tags: [ai]
+      summary: Activate an LLM provider with config
+      responses:
+        "200": { description: OK }
+  /llm/test:
+    post:
+      tags: [ai]
+      summary: Dry-run a connection — latency, reply, thinking detection
+      responses:
+        "200": { description: "{ ok, latencyMs, reply, thinking }" }
+
+  /speech/providers:
+    get:
+      tags: [speech]
+      summary: STT/TTS marketplace cards
+      responses:
+        "200": { description: OK }
+  /speech/{kind}:
+    put:
+      tags: [speech]
+      summary: Activate an STT or TTS provider
+      parameters: [{ name: kind, in: path, required: true, schema: { type: string, enum: [stt, tts] } }]
+      responses:
+        "200": { description: OK }
+  /speech/config:
+    get:
+      tags: [public, speech]
+      summary: Which speech mode the widget should use (public)
+      security: []
+      responses:
+        "200": { description: "{ stt: browser|server, tts: browser|server }" }
+  /stt:
+    post:
+      tags: [public, speech]
+      summary: Transcribe an audio blob with the active server STT (public; rate-limited)
+      security: []
+      responses:
+        "200": { description: "{ text }" }
+  /tts:
+    post:
+      tags: [public, speech]
+      summary: Synthesize speech with the active server TTS (public; rate-limited)
+      security: []
+      responses:
+        "200": { description: Audio bytes }
+
+  /plugins:
+    get:
+      tags: [plugins]
+      summary: Installed plugins with settings schemas (owner only)
+      responses:
+        "200": { description: OK }
+  /plugins/{name}:
+    put:
+      tags: [plugins]
+      summary: Activate/deactivate a plugin or save its settings (hot — no restart)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: OK }
+  /plugins/install:
+    post:
+      tags: [plugins]
+      summary: Install a single-file plugin from a URL
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        "201": { description: Installed and activated }
+
+  /uploads:
+    post:
+      tags: [system]
+      summary: Upload an image (base64 JSON; png/jpg/gif/webp/svg, max 3 MB)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, data]
+              properties:
+                filename: { type: string }
+                data: { type: string, description: Base64 or data URL }
+      responses:
+        "201": { description: "{ url }" }
+  /analytics:
+    get:
+      tags: [system]
+      summary: Per-form starts/submissions/completion rate + 14-day daily counts
+      responses:
+        "200": { description: OK }
+  /settings:
+    get:
+      tags: [system]
+      summary: Instance settings (secrets stripped)
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [system]
+      summary: Save instance settings (owner only)
+      responses:
+        "200": { description: OK }

@@ -57,11 +57,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     <div className="flex h-full items-center justify-center bg-app p-4">
       <div className="w-full max-w-[400px] rounded-xl border border-line bg-surface p-7 shadow-[var(--shadow-card)]">
         <div className="mb-5 flex items-center gap-2.5">
-          {/* The logo asset is white; mask it so it reads dark blue on the
-              light card and white in dark mode. */}
+          {/* The logo asset is white; mask it so on the light card it takes
+              the sidebar's canvas color, and white in dark mode. */}
           <span
             aria-hidden="true"
-            className="size-8 bg-[#1e3a8a] dark:bg-white"
+            className="size-8 bg-app dark:bg-white"
             style={{
               WebkitMaskImage: `url(${logo})`,
               maskImage: `url(${logo})`,

@@ -13,6 +13,8 @@ import { converse } from './ai.js';
 import { createSpeechApi } from './speech/routes.js';
 import { createLlmApi } from './llm/routes.js';
 import { createThemesApi } from './themes/routes.js';
+import { createDestinationsApi } from './destinations/routes.js';
+import { deliverSubmission } from './destinations/engine.js';
 import { fieldTypes, formTemplates } from './forms/templates.js';
 
 export function createApi(store: Store): Router {
@@ -20,12 +22,20 @@ export function createApi(store: Store): Router {
   api.use(createSpeechApi(store));
   api.use(createLlmApi(store));
   api.use(createThemesApi(store));
+  api.use(createDestinationsApi(store));
   api.use(json({ limit: '1mb' }));
 
-  /** Attach the resolved presentation the widget renders from. */
+  /**
+   * Attach the resolved presentation the widget renders from, and strip
+   * destination settings — form JSON is public, destination configs are not.
+   */
   function withPresentation(form: VoiceForm): VoiceForm {
     const theme = form.themeId ? store.getTheme(form.themeId) : undefined;
-    return { ...form, presentation: resolvePresentation(form, theme) };
+    return {
+      ...form,
+      settings: { ...form.settings, destinations: { database: true } },
+      presentation: resolvePresentation(form, theme),
+    };
   }
 
   api.get('/health', (_req, res) => res.json({ ok: true, name: 'voiceform', version: '0.1.0' }));
@@ -115,7 +125,12 @@ export function createApi(store: Store): Router {
         'themeId' in body ? (body.themeId || undefined) : existing.themeId,
       themeOverrides:
         'themeOverrides' in body ? (body.themeOverrides || undefined) : existing.themeOverrides,
-      settings: body.settings ? mergeSettings(body.settings) : existing.settings,
+      // Destination settings moved to the settings store (see destinations/);
+      // the embedded copy is legacy data — keep it as-is, never let a client
+      // PUT (which only ever sees a stripped version) overwrite it.
+      settings: body.settings
+        ? { ...mergeSettings(body.settings), destinations: existing.settings.destinations }
+        : existing.settings,
     };
     if (updated.themeId && !store.getTheme(updated.themeId)) updated.themeId = undefined;
     delete (updated as any).presentation; // never persist a resolved snapshot
@@ -158,6 +173,10 @@ export function createApi(store: Store): Router {
     values = await hooks.applyFilters('submission.beforeSave', values, form);
     const submission = store.createSubmission(form.id, values, transcript);
     await hooks.doAction('submission.created', submission, form);
+    // Fan out to destinations in the background — retries mustn't block the visitor.
+    void deliverSubmission(store, form, submission).catch((err) =>
+      console.error('  [destinations] delivery engine failed:', err)
+    );
     res.status(201).json(submission);
   });
 

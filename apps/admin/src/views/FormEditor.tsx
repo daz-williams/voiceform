@@ -94,9 +94,7 @@ export function FormEditor({ formId, onNavigate }: { formId: string; onNavigate:
       {tab === 'conversation' && (
         <ConversationTab settings={form.settings} onChange={(settings) => patch({ settings })} />
       )}
-      {tab === 'destinations' && (
-        <DestinationsTab settings={form.settings} onChange={(settings) => patch({ settings })} />
-      )}
+      {tab === 'destinations' && <DestinationsTab formId={form.id} />}
       {tab === 'share' && <ShareTab form={form} />}
       {tab === 'test' && <TestTab form={form} savedAt={savedAt} />}
     </div>

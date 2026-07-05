@@ -132,17 +132,19 @@ whatever theme the form points at.
 The same marketplace pattern as LLM/STT/TTS, applied to *where submissions go*.
 Enter a key or URL, flip it on, done.
 
-- [ ] Rebuild Destinations as marketplace cards driven by a `destinations.providers`
+- [x] Rebuild Destinations as marketplace cards driven by a `destinations.providers`
       filter — every destination below is "just a provider", installable by plugins
-- [ ] Built-in email delivery (SMTP + Resend/Postmark cards) with a templated,
+- [x] Built-in email delivery (SMTP + Resend/Postmark cards) with a templated,
       brandable notification email
-- [ ] Webhook v2: HMAC signing, retries with backoff, delivery log, test-fire button
-- [ ] Google Sheets — append each submission as a row
-- [ ] Slack / Discord notifications **(good first issue)**
-- [ ] Zapier / Make / n8n triggers (webhook-based, documented recipes)
-- [ ] CRM cards: HubSpot, Pipedrive, Airtable, Notion
-- [ ] CSV / JSON export of submissions **(good first issue)**
-- [ ] Per-destination field mapping (form field → destination column/property)
+- [x] Webhook v2: HMAC signing, retries with backoff, delivery log, test-fire button
+- [x] Google Sheets via a documented Apps-Script webhook recipe
+- [ ] Native Google Sheets destination (OAuth)
+- [x] Slack / Discord notifications **(good first issue)**
+- [x] Zapier / Make / n8n triggers (webhook-based, documented recipes)
+- [x] Airtable destination card
+- [ ] More CRM cards: HubSpot, Pipedrive, Notion **(good first issue)**
+- [x] CSV / JSON export of submissions **(good first issue)**
+- [x] Per-destination field mapping (form field → destination column/property)
 
 ## M5 — The plugin ecosystem (one-click everything)
 

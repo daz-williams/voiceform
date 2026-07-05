@@ -1,5 +1,6 @@
 export * from './types.js';
 export * from './fields.js';
+export * from './destinations.js';
 export * from './hooks.js';
 export * from './speech.js';
 export * from './llm.js';

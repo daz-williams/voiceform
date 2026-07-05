@@ -15,6 +15,33 @@ export type FormTemplate = {
   fields: unknown[];
 };
 
+export type DestinationCard = {
+  id: string;
+  name: string;
+  vendor: string;
+  description: string;
+  badges: string[];
+  configFields: Array<{ key: string; label: string; type: string; required?: boolean; placeholder?: string; hint?: string }>;
+  docsUrl?: string;
+  alwaysOn?: boolean;
+  enabled: boolean;
+  config: Record<string, string>;
+  hasSecrets: boolean;
+};
+
+export type DeliveryRecord = {
+  id: string;
+  formId: string;
+  submissionId: string;
+  provider: string;
+  status: 'ok' | 'failed';
+  attempts: number;
+  error?: string;
+  createdAt: string;
+};
+
+export type DestinationTestResult = { ok: boolean; latencyMs?: number; error?: string };
+
 export type FieldTypeInfo = {
   id: string;
   label: string;
@@ -87,6 +114,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ provider, config }),
     }),
+  getDestinations: (formId: string) =>
+    request<DestinationCard[]>(`/forms/${encodeURIComponent(formId)}/destinations`),
+  saveDestination: (formId: string, provider: string, enabled: boolean, config: Record<string, string>) =>
+    request<{ ok: boolean }>(`/forms/${encodeURIComponent(formId)}/destinations/${encodeURIComponent(provider)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ enabled, config }),
+    }),
+  testDestination: (formId: string, provider: string, config: Record<string, string>) =>
+    request<DestinationTestResult>(
+      `/forms/${encodeURIComponent(formId)}/destinations/${encodeURIComponent(provider)}/test`,
+      { method: 'POST', body: JSON.stringify({ config }) },
+    ),
+  listDeliveries: (formId: string) =>
+    request<DeliveryRecord[]>(`/forms/${encodeURIComponent(formId)}/deliveries`),
   listThemes: () => request<ThemesIndex>('/themes'),
   getTheme: (id: string) => request<Theme>(`/themes/${encodeURIComponent(id)}`),
   createTheme: (data: Partial<Theme> & { from?: string }) =>

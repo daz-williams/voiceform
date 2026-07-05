@@ -6,7 +6,7 @@ import { hooks } from '@voiceform/core';
 import { Store } from './db.js';
 import { createApi } from './api.js';
 import { seedDefaultTheme, seedDemoForm } from './seed.js';
-import { loadPlugins, registerBuiltinDestinations } from './plugins.js';
+import { loadPlugins } from './plugins.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -85,7 +85,6 @@ app.listen(PORT, async () => {
   console.log('');
   console.log('  Voiceform 0.1.0');
   console.log('  ---------------');
-  registerBuiltinDestinations();
   const plugins = await loadPlugins(path.join(repoRoot, 'plugins'));
   console.log(`  Plugins loaded: ${plugins.length ? plugins.join(', ') : '(none)'}`);
   console.log(`  Admin:     http://localhost:${PORT}/admin/`);

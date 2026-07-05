@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormSettings, FormTheme, VoiceForm } from '@voiceform/core';
-import { api, type ThemesIndex } from '../api.js';
+import { api, type DeliveryRecord, type DestinationCard, type ThemesIndex } from '../api.js';
 import type { View } from '../App.js';
 import * as ui from '../ui.js';
 
@@ -214,37 +214,159 @@ export function ConversationTab({ settings, onChange }: { settings: FormSettings
   );
 }
 
-export function DestinationsTab({ settings, onChange }: { settings: FormSettings; onChange: (s: FormSettings) => void }) {
-  const d = settings.destinations;
-  function set(patch: Partial<FormSettings['destinations']>) {
-    onChange({ ...settings, destinations: { ...d, ...patch } });
+/**
+ * Destinations, marketplace edition: every place a submission can go is a
+ * card — enable it, configure it, test-fire it. Configs are stored server-
+ * side (never in the public form JSON) and deliveries are logged with retries.
+ */
+export function DestinationsTab({ formId }: { formId: string }) {
+  const [cards, setCards] = useState<DestinationCard[] | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
+  const [enabled, setEnabled] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState('');
+  const [testing, setTesting] = useState('');
+  const [notes, setNotes] = useState<Record<string, { text: string; error?: boolean }>>({});
+  const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([]);
+
+  async function load() {
+    const [all, log] = await Promise.all([api.getDestinations(formId), api.listDeliveries(formId)]);
+    setCards(all);
+    setDrafts(Object.fromEntries(all.map((c) => [c.id, { ...c.config }])));
+    setEnabled(Object.fromEntries(all.map((c) => [c.id, c.enabled])));
+    setDeliveries(log);
   }
 
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formId]);
+
+  async function save(card: DestinationCard, on: boolean) {
+    setBusy(card.id);
+    setNotes((n) => ({ ...n, [card.id]: undefined as any }));
+    try {
+      await api.saveDestination(formId, card.id, on, drafts[card.id] ?? {});
+      setEnabled((e) => ({ ...e, [card.id]: on }));
+      setNotes((n) => ({ ...n, [card.id]: { text: on ? 'On ✓' : 'Saved ✓' } }));
+      await load();
+    } catch (e) {
+      setNotes((n) => ({ ...n, [card.id]: { text: (e as Error).message, error: true } }));
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function test(card: DestinationCard) {
+    setTesting(card.id);
+    try {
+      const r = await api.testDestination(formId, card.id, drafts[card.id] ?? {});
+      setNotes((n) => ({
+        ...n,
+        [card.id]: r.ok
+          ? { text: `✓ Test delivered in ${((r.latencyMs ?? 0) / 1000).toFixed(1)}s` }
+          : { text: `✕ ${r.error ?? 'Test failed'}`, error: true },
+      }));
+    } catch (e) {
+      setNotes((n) => ({ ...n, [card.id]: { text: (e as Error).message, error: true } }));
+    } finally {
+      setTesting('');
+    }
+  }
+
+  if (!cards) return <p className={ui.muted}>Loading…</p>;
+
   return (
-    <div className={ui.settingsGrid}>
-      <div className={ui.card}>
-        <h3 className={ui.cardTitle}>Database</h3>
-        <label className={ui.check}>
-          <input className={ui.accent} type="checkbox" checked disabled /> Store submissions in Voiceform's database
-        </label>
-        <p className={ui.muted}>Always on — view them under Submissions.</p>
+    <div>
+      <div className={ui.marketplace}>
+        {cards.map((c) => (
+          <div key={c.id} className={ui.cx(ui.providerCard, (c.alwaysOn || enabled[c.id]) && ui.providerActive)}>
+            <div className={ui.providerHead}>
+              <div>
+                <h3 className={ui.cardTitle}>{c.name}</h3>
+                <span className={ui.vendor}>{c.vendor}</span>
+              </div>
+              {(c.alwaysOn || enabled[c.id]) && <span className={ui.activePill}>✓ On</span>}
+            </div>
+            <div className={ui.badges}>
+              {c.badges.map((b) => <span key={b} className={ui.badgeClass(b)}>{b}</span>)}
+            </div>
+            <p className={ui.providerDesc}>{c.description}</p>
+            {c.configFields.length > 0 && (
+              <div className={ui.providerConfig}>
+                {c.configFields.map((f) => (
+                  <div key={f.key}>
+                    <div className={ui.providerRow}>
+                      <label className={ui.providerRowLabel}>{f.label}{f.required ? ' *' : ''}</label>
+                      <input
+                        className={ui.cx(ui.field, ui.grow)}
+                        type={f.type === 'password' ? 'password' : 'text'}
+                        placeholder={f.type === 'password' && c.hasSecrets ? '•••••••• saved — enter to replace' : f.placeholder}
+                        value={drafts[c.id]?.[f.key] ?? ''}
+                        onChange={(e) =>
+                          setDrafts((d) => ({ ...d, [c.id]: { ...(d[c.id] ?? {}), [f.key]: e.target.value } }))
+                        }
+                      />
+                    </div>
+                    {f.hint && <p className={ui.fieldHint}>{f.hint}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+            {!c.alwaysOn && (
+              <div className={ui.providerFoot}>
+                <button
+                  className={ui.cx(ui.btn, ui.btnSmall, !enabled[c.id] && ui.btnPrimary)}
+                  disabled={busy === c.id}
+                  onClick={() => save(c, !enabled[c.id])}
+                >
+                  {busy === c.id ? '…' : enabled[c.id] ? 'Turn off' : 'Turn on'}
+                </button>
+                {enabled[c.id] && (
+                  <button className={ui.cx(ui.btn, ui.btnSmall)} disabled={busy === c.id} onClick={() => save(c, true)}>
+                    Save changes
+                  </button>
+                )}
+                <button className={ui.cx(ui.btn, ui.btnSmall)} disabled={testing === c.id} onClick={() => test(c)}>
+                  {testing === c.id ? 'Sending…' : 'Send test'}
+                </button>
+                {c.docsUrl && <a className={ui.cx(ui.btn, ui.btnSmall)} href={c.docsUrl} target="_blank" rel="noreferrer">Docs ↗</a>}
+              </div>
+            )}
+            {notes[c.id] && (
+              <p className={ui.testResult(!notes[c.id].error)}>{notes[c.id].text}</p>
+            )}
+          </div>
+        ))}
       </div>
 
-      <div className={ui.card}>
-        <h3 className={ui.cardTitle}>Email notification</h3>
-        <div className={ui.settingRow}><label className={ui.settingLabel}>Send to</label>
-          <input className={ui.cx(ui.field, ui.grow)} type="email" placeholder="you@example.com" value={d.email ?? ''}
-            onChange={(e) => set({ email: e.target.value || undefined })} /></div>
-        <p className={ui.muted}>Fires the <code className={ui.codeInline}>email.send</code> hook — install a mail plugin (SMTP, Resend, SES…) to deliver.</p>
-      </div>
+      {deliveries.length > 0 && (
+        <>
+          <h3 className="mb-2 mt-8 text-[15px] font-bold">Recent deliveries</h3>
+          <div className={ui.tableWrap}>
+            <table className={ui.table}>
+              <thead>
+                <tr><th className={ui.th}>When</th><th className={ui.th}>Destination</th><th className={ui.th}>Status</th><th className={ui.th}>Attempts</th><th className={ui.th}>Error</th></tr>
+              </thead>
+              <tbody>
+                {deliveries.map((d) => (
+                  <tr key={d.id}>
+                    <td className={ui.td}>{d.createdAt.replace('T', ' ').slice(0, 19)}</td>
+                    <td className={ui.td}>{d.provider}</td>
+                    <td className={ui.td}>{d.status === 'ok' ? <span className="text-success">✓ ok</span> : <span className="text-danger">✕ failed</span>}</td>
+                    <td className={ui.td}>{d.attempts}</td>
+                    <td className={ui.cx(ui.td, 'text-xs text-muted')}>{d.error ?? ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
-      <div className={ui.card}>
-        <h3 className={ui.cardTitle}>Webhook</h3>
-        <div className={ui.settingRow}><label className={ui.settingLabel}>POST to URL</label>
-          <input className={ui.cx(ui.field, ui.grow)} placeholder="https://example.com/hooks/voiceform" value={d.webhookUrl ?? ''}
-            onChange={(e) => set({ webhookUrl: e.target.value || undefined })} /></div>
-        <p className={ui.muted}>Every submission is POSTed as JSON — connect Zapier, n8n, Make, or your own service.</p>
-      </div>
+      <p className={ui.marketplaceFooter}>
+        Plugins can add destinations via the <code className={ui.codeInline}>destinations.providers</code> filter.
+        Failed deliveries retry twice with backoff and land in the log above.
+      </p>
     </div>
   );
 }

@@ -2,7 +2,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import type { ChatMessage, Submission, Theme, VoiceForm } from '@voiceform/core';
+import type {
+  ChatMessage,
+  DeliveryRecord,
+  DestinationSelection,
+  Submission,
+  Theme,
+  VoiceForm,
+} from '@voiceform/core';
 
 /**
  * Storage layer backed by Node's built-in SQLite — no native modules, no
@@ -42,6 +49,13 @@ export class Store {
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS deliveries (
+        id TEXT PRIMARY KEY,
+        form_id TEXT NOT NULL,
+        data TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_deliveries_form ON deliveries(form_id);
     `);
   }
 
@@ -162,6 +176,39 @@ export class Store {
   /** Forms currently linked to a theme — guards deletion in the API. */
   formsUsingTheme(themeId: string): VoiceForm[] {
     return this.listForms().filter((f) => f.themeId === themeId);
+  }
+
+  // ---- Destinations ----
+
+  /**
+   * Per-form destination configs live in the settings store — never inside
+   * the form JSON, which is served to every visitor's browser.
+   */
+  getFormDestinations(formId: string): DestinationSelection[] {
+    const raw = this.getSetting(`destinations.${formId}`);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw) as DestinationSelection[];
+    } catch {
+      return [];
+    }
+  }
+
+  setFormDestinations(formId: string, selections: DestinationSelection[]): void {
+    this.setSetting(`destinations.${formId}`, JSON.stringify(selections));
+  }
+
+  recordDelivery(record: DeliveryRecord): void {
+    this.db
+      .prepare('INSERT INTO deliveries (id, form_id, data, created_at) VALUES (?, ?, ?, ?)')
+      .run(record.id, record.formId, JSON.stringify(record), record.createdAt);
+  }
+
+  listDeliveries(formId: string, limit = 50): DeliveryRecord[] {
+    const rows = this.db
+      .prepare('SELECT data FROM deliveries WHERE form_id = ? ORDER BY created_at DESC LIMIT ?')
+      .all(formId, limit) as Array<{ data: string }>;
+    return rows.map((r) => JSON.parse(r.data));
   }
 
   // ---- Settings ----

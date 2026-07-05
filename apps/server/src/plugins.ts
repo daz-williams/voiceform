@@ -1,7 +1,7 @@
 import { readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { hooks, type HookRegistry, type Submission, type VoiceForm } from '@voiceform/core';
+import { hooks, type HookRegistry } from '@voiceform/core';
 
 export interface PluginContext {
   hooks: HookRegistry;
@@ -43,41 +43,6 @@ export async function loadPlugins(pluginsDir: string): Promise<string[]> {
   return loaded;
 }
 
-/**
- * Built-in destinations, implemented with the same hook system plugins use —
- * proof that the extension mechanism is first-class, not an afterthought.
- */
-export function registerBuiltinDestinations(): void {
-  // Webhook destination: POST the submission to a user-configured URL.
-  hooks.addAction('submission.created', async (submission: Submission, form: VoiceForm) => {
-    const url = form.settings.destinations.webhookUrl;
-    if (!url) return;
-    try {
-      await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ event: 'submission.created', form: form.name, submission }),
-      });
-      console.log(`  [webhook] delivered submission ${submission.id} to ${url}`);
-    } catch (err) {
-      console.error(`  [webhook] delivery failed for ${url}:`, err);
-    }
-  });
-
-  // Email destination: fires an 'email.send' action that a mail plugin
-  // (SMTP, Resend, SES, ...) can pick up. Without one, it logs the intent.
-  hooks.addAction('submission.created', async (submission: Submission, form: VoiceForm) => {
-    const to = form.settings.destinations.email;
-    if (!to) return;
-    await hooks.doAction('email.send', {
-      to,
-      subject: `New submission: ${form.name}`,
-      text: Object.entries(submission.values)
-        .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
-        .join('\n'),
-      submission,
-      form,
-    });
-    console.log(`  [email] 'email.send' action fired for ${to} (install a mail plugin to deliver)`);
-  });
-}
+// The legacy webhook/email hook-based destinations moved into the destination
+// marketplace (see destinations/registry.ts). Legacy per-form settings are
+// migrated automatically by destinations/engine.ts#effectiveDestinations.

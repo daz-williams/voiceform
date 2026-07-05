@@ -16,26 +16,9 @@ export function Submissions({ formId, onNavigate }: { formId: string; onNavigate
 
   if (!form || !submissions) return <div className={ui.page}><p className={ui.muted}>Loading…</p></div>;
 
-  const columns = form.fields.map((f) => f.id);
-
-  function exportCsv() {
-    const header = ['submitted_at', ...columns];
-    const rows = (submissions ?? []).map((s) => [
-      s.createdAt,
-      ...columns.map((c) => {
-        const v = s.values[c];
-        const text = Array.isArray(v) ? v.join('; ') : String(v ?? '');
-        return `"${text.replace(/"/g, '""')}"`;
-      }),
-    ]);
-    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${form!.id}-submissions.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+  const columns = form.fields
+    .filter((f) => !['section', 'statement'].includes(f.type))
+    .map((f) => f.id);
 
   return (
     <div className={ui.page}>
@@ -44,7 +27,10 @@ export function Submissions({ formId, onNavigate }: { formId: string; onNavigate
           <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => onNavigate({ name: 'forms' })}>← Forms</button>
           <h1 className={ui.pageTitle}>{form.name} — submissions</h1>
         </div>
-        <button className={ui.btn} onClick={exportCsv} disabled={!submissions.length}>Export CSV</button>
+        <div className={ui.headerActions}>
+          <a className={ui.btn} href={`/api/forms/${encodeURIComponent(formId)}/export.csv`}>Export CSV</a>
+          <a className={ui.btn} href={`/api/forms/${encodeURIComponent(formId)}/export.json`}>Export JSON</a>
+        </div>
       </header>
 
       {submissions.length === 0 ? (

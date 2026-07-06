@@ -12,6 +12,7 @@ import {
 import { api, type FormWithCount, type StarterTheme } from '../api.js';
 import type { View } from '../App.js';
 import { useModal } from '../components/Modal.js';
+import { VisualPicker } from '../components/VisualPicker.js';
 import * as ui from '../ui.js';
 
 /**
@@ -242,7 +243,9 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
             {section === 'typography' && <TypographySection tokens={draft.tokens} onChange={patchTokens} />}
             {section === 'shape' && <ShapeSection tokens={draft.tokens} onChange={patchTokens} />}
             {section === 'brand' && <BrandSection tokens={draft.tokens} onChange={patchTokens} />}
-            {section === 'ai' && <AiSection panel={draft.aiPanel} onChange={patchPanel} />}
+            {section === 'ai' && (
+              <AiSection panel={draft.aiPanel} tokens={draft.tokens} onChange={patchPanel} />
+            )}
             {section === 'css' && (
               <div>
                 <Label>Raw CSS appended to the widget (scoped to .vf- classes)</Label>
@@ -615,39 +618,25 @@ function BrandSection({ tokens, onChange }: { tokens: FormTheme; onChange: (p: P
   );
 }
 
-function AiSection({ panel, onChange }: { panel: AiPanelSettings; onChange: (p: Partial<AiPanelSettings>) => void }) {
+function AiSection({
+  panel,
+  tokens,
+  onChange,
+}: {
+  panel: AiPanelSettings;
+  tokens: FormTheme;
+  onChange: (p: Partial<AiPanelSettings>) => void;
+}) {
   return (
     <>
-      <label className={ui.check}>
-        <input className={ui.accent} type="checkbox" checked={panel.orb} onChange={(e) => onChange({ orb: e.target.checked })} />
-        Show the voice orb
-      </label>
-      {panel.orb && (
-        <>
-          <div>
-            <Label>Orb style</Label>
-            <div className="flex flex-col gap-1.5">
-              {(
-                [
-                  ['pulse', 'Pulse — glowing gradient sphere'],
-                  ['ring', 'Ring — hollow halo'],
-                  ['wave', 'Wave — bars on a quiet disc'],
-                  ['minimal', 'Minimal — flat mic button'],
-                ] as const
-              ).map(([style, label]) => (
-                <label key={style} className={ui.check}>
-                  <input className={ui.accent} type="radio" checked={panel.orbStyle === style} onChange={() => onChange({ orbStyle: style })} />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <Label>Orb size — {panel.orbSize}px</Label>
-            <input className={ui.cx(ui.accent, 'w-full')} type="range" min="90" max="260" step="10" value={panel.orbSize} onChange={(e) => onChange({ orbSize: Number(e.target.value) })} />
-          </div>
-        </>
-      )}
+      <div>
+        <Label>Voice visual</Label>
+        <VisualPicker panel={panel} tokens={tokens} onChange={onChange} />
+      </div>
+      <div>
+        <Label>Visual size — {panel.orbSize}px</Label>
+        <input className={ui.cx(ui.accent, 'w-full')} type="range" min="90" max="260" step="10" value={panel.orbSize} onChange={(e) => onChange({ orbSize: Number(e.target.value) })} />
+      </div>
       <label className={ui.check}>
         <input className={ui.accent} type="checkbox" checked={panel.showTranscript} onChange={(e) => onChange({ showTranscript: e.target.checked })} />
         Show session chat history in voice mode

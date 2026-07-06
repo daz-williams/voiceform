@@ -194,6 +194,55 @@ Everything WordPress needed to be trusted with production sites.
       conversation flows, and the hook registry — wired into CI
 - [ ] E2E test suite (Playwright) covering voice mock, chat, builder, customizer
 
+## M7 — Voice Visuals (the animated AI voice orb, as a plugin standard)
+
+*Why:* the voice orb is the app's signature moment. Today it's four CSS styles
+(`pulse/ring/wave/minimal`). A design pass produced 8 canvas visuals (Ember,
+Halo, Ribbon, Spectra, Aurora, Mesh, Orbit, Bloom) **and** a plugin spec (VVP,
+`docs/` companion) so third parties can author their own to one contract. We
+adopt the contract but bind it to Voiceform's existing extension model rather
+than standing up a parallel one. First cut is **first-party bundled** — no
+dynamic third-party code in the public widget; the open marketplace is a later,
+opt-in phase.
+
+Contract decisions locked at v1 (resolving the spec's §12 open questions):
+- `ctx` bound once in `init`, **not** carried on the frame.
+- `manifest.clear: 'host' | 'self'` (self-clear enables trail effects).
+- `onSettingsChange(values)` in the contract — live Customizer sliders, not re-`init`.
+- `reducedMotion: boolean` on `VVPFrame` — visuals self-simplify instead of the host freezing.
+- `bands`: fixed length 32, optional, graceful fallback to `level`.
+- `renderer: '2d'` only for v1; field reserved for `'webgl'`.
+
+- [x] **Phase 0 — Freeze contract in core.** `packages/core/src/visuals.ts`: VVP
+      types (`VVPManifest/Plugin/Frame/Theme`, settings schema), `syntheticLevel()`
+      driver (ported `speech()`/`idle()` + `thinking`/`listening` envelopes),
+      `BUILTIN_VISUAL_META` catalog + `visuals.registry` filter (mirrors
+      `themes.registry`). `AiPanelSettings` gains `visualId` + `visualSettings`;
+      the four CSS orbs become built-in visual IDs (back-compat + reduced-motion
+      fallback).
+- [x] **Phase 1 — Host runtime + port all 8.** `VisualRunner` in the widget owns
+      the `<canvas>`, DPR, one rAF loop, dt-clamp, builds the `VVPFrame` from the
+      widget `Status`, honors `prefers-reduced-motion`, and isolates a throwing
+      visual. Ember, Halo, Ribbon, Spectra, Aurora, Mesh, Orbit, Bloom ported to
+      conforming modules (Halo/Ribbon/Spectra retinted to the theme).
+- [x] **Phase 2 — Customizer integration.** `VisualPicker` gallery in the AI-panel
+      section (painted per-visual previews + CSS-orb emblems), each visual's
+      settings schema rendered to controls, live preview over the existing
+      `voiceform:preview` channel; persists `visualId`/`visualSettings` in
+      `theme.aiPanel`.
+- [x] **Phase 3 — Real audio signal.** `live-signal` bus fed by `AnalyserNode` on
+      the server-TTS element (speaking) and the mic stream (listening); the runner
+      prefers it and falls back to synthetic (browser `speechSynthesis` /
+      `SpeechRecognition` expose no audio).
+- [x] **Phase 4a — Author SDK.** `docs/VOICE_VISUALS.md` authoring guide,
+      `validateVisualManifest()` + `isVisualApiCompatible()` in core, hello-world
+      boilerplate, screenshot/dev harness pattern.
+- [ ] **Phase 4b (parked) — Open ecosystem.** Dynamic-URL registry entries into
+      the **public** widget + Tier-2 sandbox (iframe/Worker + OffscreenCanvas,
+      frame-budget watchdog) for untrusted visuals, admin "install visual from
+      URL". *Trigger: third-party visual authors appear (pairs with the M5
+      ecosystem trigger).*
+
 ---
 
 ## Prioritized backlog (agreed 2026-07-05)

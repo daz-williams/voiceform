@@ -350,6 +350,7 @@ export function App({ formId, apiBase, fullPage, initialValues }: AppProps) {
           interim={interim}
           error={error}
           panel={aiPanel}
+          tokens={tokens}
           onStart={handleStart}
           onMicTap={handleMicTap}
         />

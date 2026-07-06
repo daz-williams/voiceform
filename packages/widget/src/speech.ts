@@ -4,6 +4,8 @@
  * source. Cloud STT/TTS can be added later as providers.
  */
 
+import { liveSignal } from './visuals/live-signal.js';
+
 const RecognitionCtor: any =
   typeof window !== 'undefined'
     ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
@@ -142,7 +144,9 @@ export function recordUtterance(opts: {
       let sum = 0;
       for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
       const rms = Math.sqrt(sum / samples.length);
-      opts.onLevel?.(Math.min(1, rms * 8));
+      const norm = Math.min(1, rms * 8);
+      opts.onLevel?.(norm);
+      liveSignal.publish(norm); // feed the Voice Visual while the mic is live
 
       const now = Date.now();
       if (rms > 0.015) {
@@ -209,6 +213,45 @@ export function recordUtterance(opts: {
 }
 
 let currentAudio: HTMLAudioElement | null = null;
+let ttsCtx: AudioContext | null = null;
+
+/**
+ * Route a playing TTS element through an AnalyserNode and publish its RMS to
+ * the Voice Visual bus each frame. Connects to the destination first so audio
+ * stays audible even if the analyser setup fails; returns a stop function.
+ */
+function tapTtsAudio(audio: HTMLAudioElement): () => void {
+  try {
+    ttsCtx = ttsCtx ?? new AudioContext();
+    if (ttsCtx.state === 'suspended') void ttsCtx.resume();
+    const src = ttsCtx.createMediaElementSource(audio);
+    src.connect(ttsCtx.destination); // guarantee audibility first
+    const analyser = ttsCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let raf = 0;
+    const poll = () => {
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      liveSignal.publish(Math.min(1, Math.sqrt(sum / buf.length) * 6));
+      raf = requestAnimationFrame(poll);
+    };
+    raf = requestAnimationFrame(poll);
+    return () => {
+      cancelAnimationFrame(raf);
+      try {
+        src.disconnect();
+        analyser.disconnect();
+      } catch {
+        /* already torn down */
+      }
+    };
+  } catch {
+    return () => undefined; // no WebAudio — synthetic driver covers it
+  }
+}
 
 /** Server-side TTS path: fetch synthesized audio and play it. */
 export async function speakServer(apiBase: string, text: string): Promise<boolean> {
@@ -224,9 +267,14 @@ export async function speakServer(apiBase: string, text: string): Promise<boolea
     await new Promise<void>((resolve) => {
       const audio = new Audio(url);
       currentAudio = audio;
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-      audio.play().catch(() => resolve());
+      const stopTap = tapTtsAudio(audio);
+      const done = () => {
+        stopTap();
+        resolve();
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      audio.play().catch(done);
     });
     URL.revokeObjectURL(url);
     currentAudio = null;

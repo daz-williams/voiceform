@@ -106,8 +106,15 @@ export interface ThemeLayout {
 export interface AiPanelSettings {
   /** Show the animated voice orb. */
   orb: boolean;
-  /** Visual style of the orb. Plugins can add styles via the widget CSS. */
+  /** Legacy CSS orb style. Kept for back-compat and as the reduced-motion
+   *  fallback; new selections go through `visualId` (the four CSS orbs are
+   *  themselves registered as built-in visuals: pulse/ring/wave/minimal). */
   orbStyle: 'pulse' | 'ring' | 'wave' | 'minimal';
+  /** Selected Voice Visual id. When unset the widget derives one from
+   *  `orb`/`orbStyle` so existing themes keep their look. */
+  visualId?: string;
+  /** Resolved values for the selected visual's `settings` schema. */
+  visualSettings?: Record<string, unknown>;
   /** Orb diameter in px. */
   orbSize: number;
   /** Show the running transcript of the current session in voice mode. */

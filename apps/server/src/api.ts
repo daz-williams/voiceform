@@ -93,10 +93,16 @@ export function createApi(store: Store): Router {
     if (typeof body.from === 'string' && body.from) {
       const source = store.getForm(body.from);
       if (!source) return res.status(404).json({ error: 'Source form not found' });
+      // "X copy", "X copy 2", … — never "X copy copy".
+      const desired =
+        body.name || `${source.name.replace(/\s+copy(\s+\d+)?$/i, '')} copy`;
+      const taken = new Set(store.listForms().map((f) => f.name.toLowerCase()));
+      let name = desired;
+      for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${desired} ${n}`;
       const copy: VoiceForm = {
         ...source,
         id: `${source.id}-copy-${randomUUID().slice(0, 6)}`,
-        name: body.name || `${source.name} copy`,
+        name,
         archived: false,
         createdAt: now,
         updatedAt: now,

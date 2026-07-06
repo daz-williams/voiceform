@@ -99,7 +99,7 @@ export function Themes({ onNavigate }: { onNavigate: (v: View) => void }) {
             theme={t}
             isDefault={index.defaultThemeId === t.id}
             onCustomize={() => onNavigate({ name: 'customizer', themeId: t.id })}
-            onDuplicate={() => act(() => api.createTheme({ from: t.id, name: `${t.name} copy` }))}
+            onDuplicate={() => act(() => api.createTheme({ from: t.id }))}
             onDelete={() => {
               void confirmModal({
                 title: 'Delete theme',

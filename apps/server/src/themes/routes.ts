@@ -46,11 +46,15 @@ export function createThemesApi(store: Store): Router {
       // Remember the starter lineage so "Reset to defaults" knows what to restore.
       base.origin = body.from.startsWith('starter-') ? body.from : (source as Theme).origin;
     }
+    const name = uniqueThemeName(
+      store,
+      body.name || (base.name ? `${stripCopySuffix(base.name)} copy` : 'Untitled theme')
+    );
     const theme = normalizeTheme({
       ...base,
       ...body,
-      id: slugify(body.name) || randomUUID(),
-      name: body.name || (base.name ? `${base.name} copy` : 'Untitled theme'),
+      id: slugify(name) || randomUUID(),
+      name,
     });
     if (store.getTheme(theme.id)) theme.id = `${theme.id}-${randomUUID().slice(0, 6)}`;
     res.status(201).json(store.saveTheme(theme));
@@ -141,12 +145,27 @@ export function createThemesApi(store: Store): Router {
     if (!body.tokens || typeof body.name !== 'string') {
       return res.status(400).json({ error: 'Not a Voiceform theme file (missing name/tokens)' });
     }
-    const theme = normalizeTheme({ ...body, id: slugify(body.name) || randomUUID() });
+    const name = uniqueThemeName(store, body.name);
+    const theme = normalizeTheme({ ...body, name, id: slugify(name) || randomUUID() });
     if (store.getTheme(theme.id)) theme.id = `${theme.id}-${randomUUID().slice(0, 6)}`;
     res.status(201).json(store.saveTheme(theme));
   });
 
   return router;
+}
+
+/** "Midnight copy 2" → "Midnight", so re-copies don't stack "copy copy". */
+function stripCopySuffix(name: string): string {
+  return name.replace(/\s+copy(\s+\d+)?$/i, '');
+}
+
+/** Sequence colliding names: "Midnight copy", "Midnight copy 2", "… 3". */
+function uniqueThemeName(store: Store, desired: string): string {
+  const taken = new Set(store.listThemes().map((t) => t.name.toLowerCase()));
+  if (!taken.has(desired.toLowerCase())) return desired;
+  let n = 2;
+  while (taken.has(`${desired} ${n}`.toLowerCase())) n++;
+  return `${desired} ${n}`;
 }
 
 /** Fill in defaults so stored themes are always complete documents. */

@@ -2,7 +2,7 @@
    variables set from the form's theme, so it can't collide with host pages. */
 
 :root {
-  --vf-primary: #6c5ce7;
+  --vf-primary: #3984db;
   --vf-bg: #0f1117;
   --vf-surface: #1a1d27;
   --vf-text: #f2f3f7;
@@ -84,6 +84,23 @@
 .vf-shadow-soft { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); }
 .vf-shadow-strong { box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4); }
 .vf-shell *, .vf-shell *::before, .vf-shell *::after { box-sizing: border-box; }
+
+/* Themed scrollbars for the scrollable panels — the form and the assistant
+   scroll independently, so the divide between the two sides gets a slim
+   accent-tinted bar instead of the host OS's grey default. */
+.vf-shell * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vf-text) 16%, transparent) transparent; }
+.vf-shell *::-webkit-scrollbar { width: 10px; height: 10px; }
+.vf-shell *::-webkit-scrollbar-track { background: transparent; }
+.vf-shell *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--vf-text) 14%, transparent);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+.vf-shell *::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--vf-text) 26%, transparent);
+  background-clip: padding-box;
+}
 .vf-fullpage { height: 100vh; height: 100dvh; border-radius: 0; }
 .vf-center { align-items: center; justify-content: center; display: flex; }
 .vf-error-text { color: var(--vf-error, #ff7675); font-size: 14px; }

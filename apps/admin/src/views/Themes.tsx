@@ -153,14 +153,18 @@ function ThemeCard({
   onDelete: () => void;
   onMakeDefault: () => void;
 }) {
+  // Preview the unpublished draft when one exists, so a "Save" in the
+  // Customizer is reflected here — otherwise the swatch would keep painting
+  // the old published palette while the "unpublished draft" badge shows.
+  const shown = theme.draft ? { ...theme, ...theme.draft } : theme;
   return (
     <div className={ui.cx(ui.providerCard, isDefault && ui.providerActive)}>
-      <Swatch tokens={theme.tokens} name={theme.name} />
+      <Swatch tokens={shown.tokens} name={theme.name} />
       <div className={ui.providerHead}>
         <div>
           <h3 className={ui.cardTitle}>{theme.name}</h3>
           <span className={ui.vendor}>
-            {theme.layout.mode.replace(/-/g, ' ')} · updated {theme.updatedAt.slice(0, 10)}
+            {shown.layout.mode.replace(/-/g, ' ')} · updated {theme.updatedAt.slice(0, 10)}
             {theme.draft && <span className="ml-1.5 font-semibold text-accent">· unpublished draft</span>}
           </span>
         </div>

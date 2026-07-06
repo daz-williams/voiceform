@@ -18,7 +18,7 @@ const STARTERS: Starter[] = [
   {
     id: 'starter-midnight',
     name: 'Midnight',
-    description: 'The signature look: deep navy, violet accent, soft glow.',
+    description: 'The signature look: deep navy, bright azure accent, gentle glow.',
     tokens: { ...DEFAULT_THEME },
     layout: { ...DEFAULT_LAYOUT },
     aiPanel: { ...DEFAULT_AI_PANEL },
@@ -26,10 +26,9 @@ const STARTERS: Starter[] = [
   {
     id: 'starter-daylight',
     name: 'Daylight',
-    description: 'Clean white surfaces with an indigo accent — at home on any corporate site.',
+    description: 'Clean white surfaces with a bright azure accent — at home on any corporate site.',
     tokens: {
       ...DEFAULT_THEME,
-      primaryColor: '#4F46E5',
       backgroundColor: '#FFFFFF',
       surfaceColor: '#F4F5F9',
       textColor: '#1A1D27',

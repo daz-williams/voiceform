@@ -31,6 +31,43 @@ export type View =
 
 type Theme = 'light' | 'dark';
 
+/** View <-> URL hash, so a refresh (or a shared link) lands on the same page. */
+function viewToHash(v: View): string {
+  switch (v.name) {
+    case 'editor':
+      return `editor/${v.formId}`;
+    case 'submissions':
+      return `submissions/${v.formId}`;
+    case 'customizer':
+      return `customizer/${v.themeId}`;
+    default:
+      return v.name;
+  }
+}
+
+function hashToView(hash: string): View {
+  const [name, param] = hash.replace(/^#\/?/, '').split('/');
+  switch (name) {
+    case 'editor':
+      return param ? { name: 'editor', formId: param } : { name: 'forms' };
+    case 'submissions':
+      return param ? { name: 'submissions', formId: param } : { name: 'forms' };
+    case 'customizer':
+      return param ? { name: 'customizer', themeId: param } : { name: 'themes' };
+    case 'themes':
+    case 'llm':
+    case 'stt':
+    case 'tts':
+    case 'plugins':
+    case 'analytics':
+    case 'users':
+    case 'settings':
+      return { name };
+    default:
+      return { name: 'forms' };
+  }
+}
+
 function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem('vf-theme') as Theme) || 'light',
@@ -45,7 +82,7 @@ function useTheme(): [Theme, () => void] {
 }
 
 export function App() {
-  const [view, setView] = useState<View>({ name: 'forms' });
+  const [view, setView] = useState<View>(() => hashToView(window.location.hash));
   const [theme, toggleTheme] = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   // Desktop-only: collapse the sidebar so the content panel goes fullscreen.
@@ -58,10 +95,27 @@ export function App() {
     localStorage.setItem('vf-sidebar-collapsed', collapsed ? '1' : '0');
   }, [collapsed]);
 
-  // Navigating always closes the mobile drawer; on desktop it's a no-op.
+  // Keep view in sync with the URL hash so back/forward and refresh work.
+  useEffect(() => {
+    const onHash = () => setView(hashToView(window.location.hash));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // Deep-linking to an owner-only page as a non-owner falls back to Forms.
+  useEffect(() => {
+    if ((view.name === 'users' || view.name === 'plugins') && me.role !== 'owner') {
+      go({ name: 'forms' });
+    }
+  }, [view.name, me.role]);
+
+  // Navigating writes the hash (the listener above updates `view`) and closes
+  // the mobile drawer; on desktop the drawer close is a no-op.
   function go(next: View) {
-    setView(next);
     setMenuOpen(false);
+    const hash = `#/${viewToHash(next)}`;
+    if (window.location.hash === hash) setView(next);
+    else window.location.hash = hash;
   }
 
   return (

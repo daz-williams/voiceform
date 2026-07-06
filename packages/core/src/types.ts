@@ -254,7 +254,7 @@ export interface AIProvider {
 }
 
 export const DEFAULT_THEME: FormTheme = {
-  primaryColor: '#6C5CE7',
+  primaryColor: '#3984DB',
   backgroundColor: '#0F1117',
   surfaceColor: '#1A1D27',
   textColor: '#F2F3F7',

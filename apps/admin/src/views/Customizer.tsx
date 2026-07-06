@@ -570,7 +570,7 @@ function BrandSection({ tokens, onChange }: { tokens: FormTheme; onChange: (p: P
             {uploading ? 'Uploading…' : tokens.logoUrl ? 'Replace image' : 'Upload image'}
           </button>
           {tokens.logoUrl && (
-            <button className={ui.cx(ui.btn, ui.btnSmall, ui.btnDanger)} onClick={() => onChange({ logoUrl: undefined })}>
+            <button className={ui.cx(ui.btn, ui.btnSmall, ui.btnDanger)} onClick={() => onChange({ logoUrl: '' })}>
               Remove
             </button>
           )}
@@ -579,7 +579,7 @@ function BrandSection({ tokens, onChange }: { tokens: FormTheme; onChange: (p: P
       </div>
       <div>
         <Label>…or logo URL</Label>
-        <input className={ui.cx(ui.field, 'w-full')} placeholder="https://…/logo.svg" value={tokens.logoUrl ?? ''} onChange={(e) => onChange({ logoUrl: e.target.value || undefined })} />
+        <input className={ui.cx(ui.field, 'w-full')} placeholder="https://…/logo.svg" value={tokens.logoUrl ?? ''} onChange={(e) => onChange({ logoUrl: e.target.value })} />
       </div>
       <div>
         <Label>Brand name (shown beside the logo)</Label>
@@ -587,7 +587,7 @@ function BrandSection({ tokens, onChange }: { tokens: FormTheme; onChange: (p: P
           className={ui.cx(ui.field, 'w-full')}
           placeholder="e.g. Acme Inc."
           value={tokens.brandName ?? ''}
-          onChange={(e) => onChange({ brandName: e.target.value || undefined })}
+          onChange={(e) => onChange({ brandName: e.target.value })}
         />
       </div>
       <div>

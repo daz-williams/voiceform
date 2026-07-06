@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api, type FormTemplate, type FormWithCount } from '../api.js';
 import type { View } from '../App.js';
+import { useModal } from '../components/Modal.js';
 import * as ui from '../ui.js';
 
 export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
+  const { confirmModal } = useModal();
   const [forms, setForms] = useState<FormWithCount[] | null>(null);
   const [error, setError] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -16,7 +18,13 @@ export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
   useEffect(load, []);
 
   async function remove(id: string, formName: string) {
-    if (!confirm(`Delete "${formName}" and all of its submissions?`)) return;
+    const ok = await confirmModal({
+      title: 'Delete form',
+      message: `Delete "${formName}" and all of its submissions? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     await api.deleteForm(id);
     setForms((fs) => (fs ?? []).filter((f) => f.id !== id));
   }
@@ -27,10 +35,18 @@ export function FormsList({ onNavigate }: { onNavigate: (v: View) => void }) {
   }
 
   async function setArchived(form: FormWithCount, archived: boolean) {
-    const ok = confirm(
+    const ok = await confirmModal(
       archived
-        ? `Archive "${form.name}"? It stops accepting responses and moves out of this list. You can restore it any time.`
-        : `Restore "${form.name}"? It becomes live and starts accepting responses again.`
+        ? {
+            title: 'Archive form',
+            message: `Archive "${form.name}"? It stops accepting responses and moves out of this list. You can restore it any time.`,
+            confirmLabel: 'Archive',
+          }
+        : {
+            title: 'Restore form',
+            message: `Restore "${form.name}"? It becomes live and starts accepting responses again.`,
+            confirmLabel: 'Restore',
+          }
     );
     if (!ok) return;
     await api.updateForm(form.id, { archived } as any);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Theme } from '@voiceform/core';
 import { api, type StarterTheme, type ThemesIndex } from '../api.js';
 import type { View } from '../App.js';
+import { useModal } from '../components/Modal.js';
 import * as ui from '../ui.js';
 
 /**
@@ -10,6 +11,7 @@ import * as ui from '../ui.js';
  * read-only templates you copy from (like WordPress's bundled themes).
  */
 export function Themes({ onNavigate }: { onNavigate: (v: View) => void }) {
+  const { confirmModal } = useModal();
   const [index, setIndex] = useState<ThemesIndex | null>(null);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -99,7 +101,12 @@ export function Themes({ onNavigate }: { onNavigate: (v: View) => void }) {
             onCustomize={() => onNavigate({ name: 'customizer', themeId: t.id })}
             onDuplicate={() => act(() => api.createTheme({ from: t.id, name: `${t.name} copy` }))}
             onDelete={() => {
-              if (confirm(`Delete theme "${t.name}"?`)) void act(() => api.deleteTheme(t.id));
+              void confirmModal({
+                title: 'Delete theme',
+                message: `Delete "${t.name}"? Forms using it would keep working, but the deletion is blocked while any form is linked to it.`,
+                confirmLabel: 'Delete',
+                danger: true,
+              }).then((ok) => ok && act(() => api.deleteTheme(t.id)));
             }}
             onMakeDefault={() => act(() => api.setDefaultTheme(t.id))}
           />

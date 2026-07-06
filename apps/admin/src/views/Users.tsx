@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type UserCard } from '../api.js';
 import { useAuth } from './AuthGate.js';
+import { useModal } from '../components/Modal.js';
 import * as ui from '../ui.js';
 
 const ROLE_HINTS: Record<string, string> = {
@@ -12,6 +13,7 @@ const ROLE_HINTS: Record<string, string> = {
 /** System -> Users: invite teammates with owner/editor/viewer roles. */
 export function Users() {
   const me = useAuth();
+  const { confirmModal, promptModal } = useModal();
   const [users, setUsers] = useState<UserCard[] | null>(null);
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
@@ -99,8 +101,12 @@ export function Users() {
                     <button
                       className={ui.cx(ui.btn, ui.btnSmall)}
                       onClick={() => {
-                        const pw = prompt(`New password for ${u.email} (8+ characters):`);
-                        if (pw) void act(() => api.updateUser(u.id, { password: pw }));
+                        void promptModal({
+                          title: 'Reset password',
+                          message: `Set a new password for ${u.email}. They'll be signed out everywhere.`,
+                          confirmLabel: 'Set password',
+                          input: { placeholder: 'New password (8+ characters)' },
+                        }).then((pw) => pw && act(() => api.updateUser(u.id, { password: pw })));
                       }}
                     >
                       Reset password
@@ -109,7 +115,12 @@ export function Users() {
                       <button
                         className={ui.cx(ui.btn, ui.btnSmall, ui.btnDanger)}
                         onClick={() => {
-                          if (confirm(`Remove ${u.email}?`)) void act(() => api.deleteUser(u.id));
+                          void confirmModal({
+                            title: 'Remove user',
+                            message: `Remove ${u.email}? Their sessions end immediately.`,
+                            confirmLabel: 'Remove',
+                            danger: true,
+                          }).then((ok) => ok && act(() => api.deleteUser(u.id)));
                         }}
                       >
                         Remove

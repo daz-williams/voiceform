@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type PluginCard } from '../api.js';
+import { useModal } from '../components/Modal.js';
 import * as ui from '../ui.js';
 
 /**
@@ -8,6 +9,7 @@ import * as ui from '../ui.js';
  * from a URL.
  */
 export function Plugins() {
+  const { confirmModal } = useModal();
   const [plugins, setPlugins] = useState<PluginCard[] | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
   const [busy, setBusy] = useState('');
@@ -41,12 +43,14 @@ export function Plugins() {
 
   async function install() {
     if (!installUrl.trim()) return;
-    if (
-      !confirm(
-        'Installing a plugin runs its code on your server with full access. Only install plugins you trust.\n\nContinue?'
-      )
-    )
-      return;
+    const ok = await confirmModal({
+      title: 'Install this plugin?',
+      message:
+        'Installing a plugin runs its code on your server with full access. Only install plugins you trust.',
+      confirmLabel: 'Install',
+      danger: true,
+    });
+    if (!ok) return;
     setInstalling(true);
     setInstallError('');
     try {

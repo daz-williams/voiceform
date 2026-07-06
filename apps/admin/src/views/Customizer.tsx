@@ -180,7 +180,7 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
   ];
 
   return (
-    <div className="flex h-full min-h-[600px] flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       {/* ---- Top bar ---- */}
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5">
         <button className={ui.cx(ui.btn, ui.btnSmall)} onClick={() => onNavigate({ name: 'themes' })}>
@@ -266,14 +266,16 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
         </div>
 
         {/* ---- Live preview ---- */}
-        <div className="min-w-0 flex-1 bg-surface-2 p-3">
+        {/* Sticky + viewport-bounded so it stays on screen no matter how far
+            the controls column grows (e.g. the Voice Visual gallery). */}
+        <div className="sticky top-0 min-w-0 flex-1 self-start bg-surface-2 p-3">
           {previewFormId ? (
             <iframe
               ref={iframeRef}
               key={previewFormId}
               title="Theme preview"
               src={`/f/${encodeURIComponent(previewFormId)}`}
-              className="h-full w-full rounded-lg border border-line bg-transparent"
+              className="h-[calc(100dvh-128px)] max-h-[760px] w-full rounded-lg border border-line bg-transparent"
               onLoad={() => {
                 // The widget fetches its form async; nudge it a few times.
                 pushPreview();

@@ -78,17 +78,19 @@ export function App() {
           <span className="flex text-lg tracking-wide">
             <span className="font-bold">VOICE</span><span className="font-normal">FORM</span>
           </span>
-          <button
-            className={ui.collapseBtn}
-            title="Hide menu"
-            aria-label="Hide menu"
-            onClick={(e) => {
-              e.stopPropagation();
-              setCollapsed(true);
-            }}
-          >
-            «
-          </button>
+          {!collapsed && (
+            <button
+              className={ui.collapseBtn}
+              title="Hide menu"
+              aria-label="Hide menu"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCollapsed(true);
+              }}
+            >
+              «
+            </button>
+          )}
         </div>
         <nav className={ui.sidebarNav}>
           <button

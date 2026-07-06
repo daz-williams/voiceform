@@ -21,7 +21,7 @@ export const sidebar =
 // its off-canvas mobile positioning on desktop too, i.e. stays hidden.
 export const sidebarDesktop = 'md:static md:z-auto md:translate-x-0';
 export const collapseBtn =
-  'ml-auto hidden cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-lg leading-none text-side-muted transition-colors hover:bg-white/[0.06] hover:text-side-text md:flex';
+  'absolute -right-[18px] hidden cursor-pointer items-center justify-center rounded-lg px-[7px] pr-3 py-1 text-lg leading-none text-white bg-white/[0.26] transition-colors hover:bg-white hover:text-app md:flex';
 // Half-pill on the left screen edge that brings the menu back.
 export const expandTab =
   'fixed left-0 top-1/2 z-30 hidden -translate-y-1/2 cursor-pointer items-center rounded-r-lg bg-app px-1.5 py-3.5 text-sm text-side-text shadow-lg transition-colors hover:text-white md:flex';
@@ -32,7 +32,7 @@ export const mobileBar =
 export const hamburger =
   'flex items-center justify-center rounded-lg p-1.5 text-2xl leading-none text-side-text transition-colors hover:bg-white/[0.06]';
 export const brand =
-  'mb-4 flex cursor-pointer items-center gap-2.5 px-2.5 pb-5 pt-1.5 text-[17px] font-extrabold tracking-[-0.02em] text-side-text';
+  'relative mb-4 flex cursor-pointer items-center gap-2.5 px-2.5 pb-5 pt-1.5 text-[17px] font-extrabold tracking-[-0.02em] text-side-text';
 export const sidebarNav = 'flex flex-1 flex-col gap-[3px]';
 export const navSection =
   'px-3 pb-[5px] pt-4 text-[10px] font-bold uppercase tracking-[0.12em] text-side-muted opacity-65';

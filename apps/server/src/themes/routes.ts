@@ -43,6 +43,8 @@ export function createThemesApi(store: Store): Router {
       if (!source) return res.status(404).json({ error: `Source theme "${body.from}" not found` });
       base = { ...source };
       delete (base as Partial<Theme>).draft; // copies start clean
+      // Remember the starter lineage so "Reset to defaults" knows what to restore.
+      base.origin = body.from.startsWith('starter-') ? body.from : (source as Theme).origin;
     }
     const theme = normalizeTheme({
       ...base,
@@ -158,6 +160,7 @@ export function normalizeTheme(input: Partial<Theme> & { id: string; name: strin
     layout: { ...DEFAULT_LAYOUT, ...(input.layout ?? {}) },
     aiPanel: { ...DEFAULT_AI_PANEL, ...(input.aiPanel ?? {}) },
     customCss: typeof input.customCss === 'string' && input.customCss.trim() ? input.customCss : undefined,
+    origin: input.origin || undefined,
     createdAt: input.createdAt ?? now,
     updatedAt: now,
   };

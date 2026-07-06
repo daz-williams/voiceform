@@ -144,6 +144,8 @@ export interface Theme {
    * publishing copies it over the live fields and clears it.
    */
   draft?: ThemeDraft;
+  /** Starter this theme was created from — what "Reset to defaults" restores. */
+  origin?: string;
   createdAt: string;
   updatedAt: string;
 }

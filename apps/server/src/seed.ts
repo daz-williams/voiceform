@@ -11,7 +11,7 @@ export async function seedDefaultTheme(store: Store): Promise<void> {
   if (store.countThemes() > 0) return;
   const midnight = (await starterThemes()).find((s) => s.id === 'starter-midnight');
   if (!midnight) return;
-  const theme = store.saveTheme(normalizeTheme({ ...midnight, id: 'midnight' }));
+  const theme = store.saveTheme(normalizeTheme({ ...midnight, id: 'midnight', origin: midnight.id }));
   store.setSetting('themes.default', theme.id);
   const demo = store.getForm('demo-contact');
   if (demo && !demo.themeId) store.saveForm({ ...demo, themeId: theme.id });

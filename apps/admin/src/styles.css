@@ -42,7 +42,7 @@
 
 /* ---- Theme palettes ---- */
 :root {
-  --c-app: #233241;        /* page canvas behind the content card */
+  --c-app: #333841;        /* page canvas behind the content card */
   --c-surface: #ffffff;    /* the content card + raised surfaces */
   --c-surface-2: #f5f6f8;  /* inputs / subtle fills */
   --c-body: #1f2430;
@@ -60,12 +60,12 @@
   /* Dark mode stays in the same navy family as the sidebar: the canvas (and
      therefore the menu) is identical in both themes, and the content card is
      a deeper shade of the same hue rather than a clashing neutral gray. */
-  --c-app: #233241;
-  --c-surface: #17212c;
-  --c-surface-2: #1e2a37;
+  --c-app: #333841;
+  --c-surface: #262a31;
+  --c-surface-2: #1e2127;
   --c-body: #e9edf3;
   --c-muted: #96a3b3;
-  --c-line: #2b3a4a;
+  --c-line: #333841;
   /* The light-mode navy accent would disappear on dark surfaces. */
   --c-accent: #6c5ce7;
 

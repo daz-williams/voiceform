@@ -167,7 +167,7 @@ export function App() {
           Sign out{me.email ? ` (${me.role})` : ''}
         </button>
         <footer className={ui.sidebarFooter}>
-          v0.1.0 · <a className={ui.sidebarFooterLink} href="https://github.com" target="_blank" rel="noreferrer">open source</a>
+          v0.1.0 · <a className={ui.sidebarFooterLink} href="https://github.com/daz-williams/voiceform" target="_blank" rel="noreferrer">open source</a>
         </footer>
       </aside>
 

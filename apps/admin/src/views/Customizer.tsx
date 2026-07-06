@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AiPanelSettings, FormTheme, LayoutMode, Theme, ThemeLayout } from '@voiceform/core';
-import { api, type FormWithCount } from '../api.js';
+import {
+  DEFAULT_AI_PANEL,
+  DEFAULT_LAYOUT,
+  DEFAULT_THEME,
+  type AiPanelSettings,
+  type FormTheme,
+  type LayoutMode,
+  type Theme,
+  type ThemeLayout,
+} from '@voiceform/core';
+import { api, type FormWithCount, type StarterTheme } from '../api.js';
 import type { View } from '../App.js';
+import { useModal } from '../components/Modal.js';
 import * as ui from '../ui.js';
 
 /**
@@ -12,8 +22,10 @@ import * as ui from '../ui.js';
  * message, so what you see is exactly what visitors get.
  */
 export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigate: (v: View) => void }) {
+  const { confirmModal } = useModal();
   const [saved, setSaved] = useState<Theme | null>(null);
   const [draft, setDraft] = useState<Theme | null>(null);
+  const [starters, setStarters] = useState<StarterTheme[]>([]);
   const [forms, setForms] = useState<FormWithCount[]>([]);
   const [previewFormId, setPreviewFormId] = useState('');
   const [section, setSection] = useState('layout');
@@ -23,11 +35,12 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
-    Promise.all([api.getTheme(themeId), api.listForms()])
-      .then(([theme, allForms]) => {
+    Promise.all([api.getTheme(themeId), api.listForms(), api.listThemes()])
+      .then(([theme, allForms, index]) => {
         setSaved(theme);
         // Resume from the saved draft when one exists; otherwise the live theme.
         setDraft(theme.draft ? { ...theme, ...theme.draft, draft: undefined } : theme);
+        setStarters(index.starters);
         setForms(allForms);
         const linked = allForms.find((f) => f.themeId === theme.id);
         setPreviewFormId(linked?.id ?? allForms[0]?.id ?? '');
@@ -102,6 +115,31 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
     } finally {
       setBusy(false);
     }
+  }
+
+  /**
+   * Reset the editor to this theme's starting point: the starter it was
+   * created from, or factory defaults. Only the editing state changes —
+   * nothing is live (or even saved) until Save/Publish.
+   */
+  async function resetToDefaults() {
+    if (!draft) return;
+    const origin = starters.find((s) => s.id === saved?.origin);
+    const ok = await confirmModal({
+      title: 'Reset to defaults',
+      message: origin
+        ? `Reset the editor to the "${origin.name}" starter this theme was created from? Your name and description are kept. Nothing changes for visitors until you Save or Publish.`
+        : 'Reset the editor to Voiceform’s factory defaults? Your name and description are kept. Nothing changes for visitors until you Save or Publish.',
+      confirmLabel: 'Reset',
+    });
+    if (!ok) return;
+    setDraft({
+      ...draft,
+      tokens: { ...(origin?.tokens ?? DEFAULT_THEME) },
+      layout: { ...(origin?.layout ?? DEFAULT_LAYOUT) },
+      aiPanel: { ...(origin?.aiPanel ?? DEFAULT_AI_PANEL) },
+      customCss: origin?.customCss,
+    });
   }
 
   /** Throw away local edits and the server draft; back to the published look. */
@@ -216,6 +254,14 @@ export function Customizer({ themeId, onNavigate }: { themeId: string; onNavigat
                 />
               </div>
             )}
+          </div>
+          <div className="mt-auto border-t border-line p-3">
+            <button
+              className={ui.cx(ui.btn, ui.btnSmall, 'w-full text-muted')}
+              onClick={resetToDefaults}
+            >
+              ↺ Reset to defaults
+            </button>
           </div>
         </div>
 
